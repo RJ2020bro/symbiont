@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Symbiont: Bounce Back</title>
+<meta name="claude:search" content="A browser action game where you play a helpful gut microbe rebuilding a microbiome after antibiotics. Recruit partner bacteria, pick symbiosis upgrades with real biology facts, dodge an antibiotic wave and defeat a C. difficile boss. Top-down survivor-style arcade game with glowing cells on a dark red background.">
 <meta name="description" content="Rebuild a gut microbiome wiped out by antibiotics. A biology action game about symbiosis and resilience.">
 <style>
   html,body{margin:0;height:100%;background:#12060c;overflow:hidden;font-family:"Trebuchet MS",system-ui,sans-serif;color:#f6e9ef;-webkit-user-select:none;user-select:none;touch-action:none}
@@ -285,7 +286,8 @@ function toast(html, secs = 4) { const el = $('toast'); el.innerHTML = html; el.
 // ---------- game ----------
 let state = 'title';
 let game = null;
-let best = +(localStorage.getItem('symbiont_best') || 0);
+let best = 0;
+try { best = +(localStorage.getItem('symbiont_best') || 0); } catch (e) {}
 $('best').textContent = best;
 
 class Game {
@@ -745,7 +747,7 @@ class Game {
     const div = Math.max(this.diversity(), Math.round(this.peakDiv * 0.8));
     let score = won ? Math.min(100, 40 + div * 0.6) : Math.min(60, (this.day * 12 + this.dayT / DAY_LEN * 12) * 0.6 + div * 0.4);
     score = Math.round(score);
-    if (score > best) { best = score; localStorage.setItem('symbiont_best', best); $('best').textContent = best; }
+    if (score > best) { best = score; try { localStorage.setItem('symbiont_best', best); } catch (e) {} $('best').textContent = best; }
     $('endTitle').textContent = won ? 'Gut restored!' : 'The gut was overrun';
     $('endText').innerHTML = (won
       ? 'You beat the C. difficile bloom. With its neighbors back, the gut can resist the next infection.'
