@@ -126,6 +126,7 @@ const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const TAU = Math.PI * 2;
 
 const WORLD = { w: 2600, h: 1700 };
+const REDUCED_MOTION = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const DAY_LEN = 60;          // seconds per day
 const DAYS = 5;
 
@@ -761,7 +762,8 @@ class Game {
   // ---------- drawing ----------
   draw() {
     const p = this.p, c = this.cam;
-    const sx = c.shake ? rand(-c.shake, c.shake) : 0, sy = c.shake ? rand(-c.shake, c.shake) : 0;
+    const sh = REDUCED_MOTION ? 0 : c.shake; // honour the OS "reduce motion" setting
+    const sx = sh ? rand(-sh, sh) : 0, sy = sh ? rand(-sh, sh) : 0;
     const ox = Math.round(VW / 2 - c.x + sx), oy = Math.round(VH / 2 - c.y + sy);
     // background
     const g = cx.createRadialGradient(VW / 2, VH / 2, 50, VW / 2, VH / 2, Math.max(VW, VH));
@@ -1035,11 +1037,12 @@ function showCards(list) {
   const box = $('cards'); box.innerHTML = '';
   list.forEach((u, i) => {
     const d = document.createElement('div');
-    d.className = 'card'; d.tabIndex = 0;
+    d.className = 'card'; d.tabIndex = 0; d.setAttribute('role', 'button');
+    d.setAttribute('aria-label', `${u.name}. ${u.eff.replace(/<[^>]+>/g, '')}`);
     const lvl = game.taken[u.id] || 0;
     d.innerHTML = `<span class="key">${i + 1}</span><b>${u.name}${lvl ? ' ' + 'I'.repeat(lvl + 1) : ''}</b><div class="eff">${u.eff}</div><div class="fact">${u.fact}</div>`;
     d.onclick = () => { game.choose(u); $('cardUI').classList.add('hidden'); state = 'play'; if (isTouch) showTouch(); last = performance.now(); };
-    d.onkeydown = ev => { if (ev.key === 'Enter') d.click(); };
+    d.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); d.click(); } };
     box.appendChild(d);
   });
   $('cardUI').classList.remove('hidden');

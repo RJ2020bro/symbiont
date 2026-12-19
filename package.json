@@ -1,0 +1,8 @@
+{
+  "name": "symbiont",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Symbiont: Bounce Back, a gut-microbiome resilience game (Games for Change Student Challenge 2027)",
+  "scripts": { "test": "node --test tests/game.test.js" },
+  "devDependencies": { "playwright": "^1.49.0" }
+}

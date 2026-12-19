@@ -24,3 +24,10 @@ Zip `index.html` → itch.io → New project → Kind: HTML → upload zip → "
 
 ## AI disclosure
 Code written with Claude (Anthropic). Disclose this in the G4C and any other submission.
+2026-12-19, also with Claude: keyboard/screen-reader upgrade cards, reduced-motion support, headless Playwright playtests, CI and `ROADMAP.md`.
+
+## Tests
+```bash
+npm install && npx playwright install chromium
+npm test   # 3 headless playtests: unaided bot, strong bot beats the boss, keyboard cards
+```
