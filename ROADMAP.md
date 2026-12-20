@@ -29,11 +29,11 @@ Target: Games for Change Student Challenge 2027 ("Bounce Back"), due Mar 29 2027
 ## C. Accessibility
 - [x] 21. Upgrade cards are buttons with names, Enter/Space work
 - [x] 22. Honours "reduce motion" (no screen shake)
-- [ ] 23. Colour-blind safe palette check (deuteranopia simulation)
+- [x] 23. Colour-blind check in CI (protan/deutan/tritan ΔE ≥ 12; phage recoloured)
 - [ ] 24. Shapes as well as colours for enemies vs allies
 - [ ] 25. Remappable keys
 - [ ] 26. One-handed control scheme
-- [ ] 27. Game speed slider (50–100%)
+- [x] 27. Game speed slider (50–100%, saved)
 - [ ] 28. Subtitles/captions for audio cues
 - [ ] 29. Screen-reader friendly menus throughout
 - [ ] 30. Font size option
