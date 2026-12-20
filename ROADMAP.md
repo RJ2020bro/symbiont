@@ -66,7 +66,7 @@ Target: Games for Change Student Challenge 2027 ("Bounce Back"), due Mar 29 2027
 - [ ] 51. itch.io page with screenshots and GIFs
 - [ ] 52. itch.io build upload script (butler) in CI
 - [ ] 53. Version tags and changelog
-- [ ] 54. LICENSE (ry to choose)
+- [x] 54. LICENSE (MIT)
 - [ ] 55. Privacy note (localStorage only)
 - [ ] 56. Mobile layout check (phones, tablets)
 - [ ] 57. Offline PWA
