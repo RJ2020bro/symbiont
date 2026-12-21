@@ -7,36 +7,45 @@
 <meta name="claude:search" content="A browser action game where you play a helpful gut microbe rebuilding a microbiome after antibiotics. Recruit partner bacteria, pick symbiosis upgrades with real biology facts, dodge an antibiotic wave and defeat a C. difficile boss. Top-down survivor-style arcade game with glowing cells on a dark red background.">
 <meta name="description" content="Rebuild a gut microbiome wiped out by antibiotics. A biology action game about symbiosis and resilience.">
 <style>
-  html,body{margin:0;height:100%;background:#12060c;overflow:hidden;font-family:"Trebuchet MS",system-ui,sans-serif;color:#f6e9ef;-webkit-user-select:none;user-select:none;touch-action:none}
+  /* Histology-plate look: warm paper panels over the dark gut, stain colours (eosin, hematoxylin),
+     a serif for headings and plain sans for play text. No glow, no neon. */
+  :root{--paper:#f3ece0;--paper2:#e8dfcf;--ink:#22161b;--dim:#5e4c52;--eosin:#b8325a;--hema:#3d2c6b;--rule:#c9bba5;--gold:#8a6414}
+  html,body{margin:0;height:100%;background:#12060c;overflow:hidden;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
   canvas{display:block;width:100vw;height:100vh}
-  .ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-  .panel{pointer-events:auto;background:rgba(28,10,20,.92);border:2px solid #ff9db5;border-radius:18px;padding:26px 30px;max-width:min(720px,92vw);max-height:88vh;overflow:auto;box-shadow:0 0 40px rgba(255,120,160,.25);text-align:center}
-  h1{margin:0 0 4px;font-size:clamp(34px,7vw,64px);letter-spacing:2px;color:#7ff0d0;text-shadow:0 0 18px rgba(127,240,208,.6)}
-  h2{margin:0 0 10px;color:#ffc2d1}
-  .sub{color:#ffc2d1;margin:0 0 18px;font-size:18px}
-  p{line-height:1.45;margin:8px 0}
-  button{font:inherit;font-size:18px;background:#7ff0d0;color:#12060c;border:0;border-radius:12px;padding:12px 22px;margin:6px;cursor:pointer;font-weight:bold}
-  button:hover,button:focus{background:#b6ffe9;outline:3px solid #fff}
-  .speed{display:block;margin:12px auto 4px;color:#f6e9ef}
-  button.alt{background:#3a1a2a;color:#f6e9ef;border:2px solid #ff9db5}
-  .cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:12px}
-  .card{pointer-events:auto;width:200px;background:#2a0f1e;border:2px solid #7ff0d0;border-radius:14px;padding:14px;text-align:left;cursor:pointer;transition:transform .12s}
-  .card:hover,.card:focus{transform:translateY(-4px);border-color:#fff;outline:none}
-  .card b{color:#7ff0d0;font-size:18px;display:block;margin-bottom:4px}
-  .card .eff{color:#ffe08a;font-size:14px;margin-bottom:8px}
-  .card .fact{color:#e7cbd6;font-size:13px;line-height:1.35}
-  .card .key{float:right;color:#ff9db5;font-size:12px}
-  .keys{display:grid;grid-template-columns:auto auto;gap:4px 16px;text-align:left;margin:10px auto;width:max-content;font-size:15px}
-  .keys span:nth-child(odd){color:#7ff0d0;font-weight:bold}
-  .notes{text-align:left;font-size:14px;color:#e7cbd6}
-  .notes li{margin:6px 0}
+  .ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(18,6,12,.35)}
+  .panel{pointer-events:auto;background:var(--paper);border:1px solid var(--rule);border-radius:3px;padding:30px 34px 26px;max-width:min(700px,92vw);max-height:88vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.45);text-align:left}
+  h1{margin:0;font:700 clamp(36px,7vw,60px)/1 Georgia,"Times New Roman",serif;letter-spacing:.01em;color:var(--ink)}
+  h1::after{content:"";display:block;width:64px;height:3px;background:var(--eosin);margin:14px 0 0}
+  h2{margin:0 0 12px;font:700 26px/1.15 Georgia,"Times New Roman",serif;color:var(--ink)}
+  .sub{color:var(--eosin);margin:12px 0 16px;font:italic 19px/1.3 Georgia,serif}
+  p{line-height:1.5;margin:8px 0}
+  button{font:inherit;font-size:17px;background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:3px;padding:11px 22px;margin:6px 8px 6px 0;cursor:pointer;font-weight:600}
+  button:hover{background:var(--eosin);border-color:var(--eosin)}
+  button:focus-visible{outline:3px solid var(--hema);outline-offset:2px}
+  .speed{display:block;margin:12px 0 4px;color:var(--ink)}
+  button.alt{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+  button.alt:hover{background:var(--paper2);color:var(--ink)}
+  .cards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  .card{pointer-events:auto;width:200px;background:#fffaf1;border:1px solid var(--rule);border-top:4px solid var(--hema);border-radius:2px;padding:14px;text-align:left;cursor:pointer;transition:transform .12s;color:var(--ink)}
+  .card:hover,.card:focus{transform:translateY(-3px);border-top-color:var(--eosin);outline:none;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+  .card:focus-visible{outline:3px solid var(--hema);outline-offset:2px}
+  .card b{color:var(--ink);font:700 18px/1.2 Georgia,serif;display:block;margin-bottom:6px}
+  .card .eff{color:var(--eosin);font-size:14px;font-weight:600;margin-bottom:8px}
+  .card .fact{color:var(--dim);font-size:13px;line-height:1.4;border-top:1px solid var(--rule);padding-top:8px}
+  .card .key{float:right;color:var(--dim);font-size:12px;border:1px solid var(--rule);padding:0 5px;border-radius:2px}
+  .keys{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;text-align:left;margin:14px 0;font-size:15px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:10px 0}
+  .keys span:nth-child(odd){color:var(--hema);font-weight:700}
+  .notes{text-align:left;font-size:14.5px;color:var(--ink);padding-left:18px}
+  .notes li{margin:8px 0;line-height:1.5}
+  .notes b{color:var(--hema)}
   .hidden{display:none!important}
-  #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:rgba(28,10,20,.92);border:2px solid #ffe08a;border-radius:12px;padding:10px 16px;max-width:min(560px,90vw);font-size:15px;pointer-events:none;transition:opacity .4s;text-align:center}
-  #toast b{color:#ffe08a}
-  .touchbtn{position:fixed;bottom:28px;width:78px;height:78px;border-radius:50%;background:rgba(127,240,208,.18);border:2px solid #7ff0d0;color:#7ff0d0;font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:14px;pointer-events:auto}
+  #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-left:4px solid var(--gold);border-radius:2px;padding:10px 16px;max-width:min(560px,90vw);font-size:15px;pointer-events:none;transition:opacity .4s;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  #toast b{color:var(--gold)}
+  .touchbtn{position:fixed;bottom:28px;width:78px;height:78px;border-radius:50%;background:rgba(243,236,224,.14);border:2px solid #f3ece0;color:#f3ece0;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px;pointer-events:auto}
   #bDash{right:118px}#bPulse{right:24px;bottom:110px}
-  .small{font-size:13px;color:#c9a9b6}
-  a{color:#7ff0d0}
+  .small{font-size:13px;color:var(--dim)}
+  a{color:var(--hema)}
+  @media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover,.card:focus{transform:none}}
 </style>
 </head>
 <body>
@@ -44,7 +53,7 @@
 
 <div class="ui" id="titleUI">
   <div class="panel">
-    <h1>SYMBIONT</h1>
+    <h1>Symbiont</h1>
     <div class="sub">Bounce Back: rebuild a gut after antibiotics</div>
     <p>A course of antibiotics just wiped out most of the good bacteria in this gut. You are a lone helpful microbe. Recruit partners, take in new symbionts, and hold off the germs that move in when the gut is empty. Survive 5 days and beat the <b>C. difficile</b> bloom.</p>
     <div class="keys">
@@ -906,7 +915,7 @@ class Game {
 
   drawHUD() {
     const p = this.p;
-    cx.font = 'bold 15px "Trebuchet MS",sans-serif';
+    cx.font = '600 15px "Segoe UI",system-ui,sans-serif';
     // health
     const hx = 18, hy = 18;
     cx.fillStyle = 'rgba(0,0,0,.4)'; cx.fillRect(hx, hy, 220, 16);
@@ -925,7 +934,7 @@ class Game {
     // day + diversity (top right)
     const div = this.diversity();
     const dayTxt = this.day === DAYS - 1 ? 'Day 5: defeat the bloom' : `Day ${this.day + 1} of ${DAYS}`;
-    cx.textAlign = 'right'; cx.font = 'bold 18px "Trebuchet MS",sans-serif'; cx.fillStyle = '#ffc2d1';
+    cx.textAlign = 'right'; cx.font = '700 18px Georgia,serif'; cx.fillStyle = '#ffc2d1';
     cx.fillText(dayTxt, VW - 18, 32);
     if (this.day < DAYS - 1) { cx.fillStyle = 'rgba(0,0,0,.4)'; cx.fillRect(VW - 198, 40, 180, 6); cx.fillStyle = '#ffc2d1'; cx.fillRect(VW - 198, 40, 180 * this.dayT / DAY_LEN, 6); }
     cx.font = '14px sans-serif'; cx.fillStyle = '#a8ff9c';
