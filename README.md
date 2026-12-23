@@ -34,19 +34,34 @@ Open `index.html` in a browser. There is no build step, and it works offline.
 ## Science
 There are 34 questions, each with an explanation. The topics are gene transfer, the Great Oxidation Event, mitochondria, chloroplasts, Snowball Earth, multicellularity, the Cambrian, and the trait cards (flagellum, CRISPR, endospores, biofilms, lysozyme, eyespots, bacteriocins). The game squeezes the timescales and simplifies some steps. For example, the catalase gene stands in for the oxygen defenses that early microbes gained through gene transfer.
 
+## Classroom mode
+"Classroom mode" on the title screen gives a 5-question quiz (gene transfer, oxygen, mitochondria, chloroplasts, multicellularity) before play, with no feedback, and the same questions shuffled after. The score change is saved on the device and can be copied as CSV for a teacher or a playtest log.
+
+## Code layout
+No build step and no dependencies; the scripts load in order and also work from `file://`.
+
+| File | Job |
+|---|---|
+| `js/core.js` | canvas, resize, adaptive resolution, helpers |
+| `js/data.js` | questions, eras, merges, enemies, upgrades |
+| `js/game.js` | simulation only (no drawing) |
+| `js/render.js` | drawing, off-screen culling, cached gradients, phone HUD |
+| `js/ui.js` | input, quiz/cards/pause, frame loop, test hooks |
+| `js/classroom.js` | pre/post quiz and CSV |
+| `js/audio.js` | sound effects |
+
+Performance: about 4-5 ms per frame in a 50-enemy stress test (headless Chromium, software rendering), under a third of the 16.7 ms budget. If the median frame goes over 22 ms on a high-DPI phone, it lowers render resolution automatically.
+
 ## itch.io (the G4C submission format)
-Zip `index.html`, then on itch.io: New project, Kind: HTML, upload the zip, tick "This file will be played in the browser", set the viewport to 1280×800, and turn on the fullscreen button.
+Zip `index.html` together with the `js/` folder, then on itch.io: New project, Kind: HTML, upload the zip, tick "This file will be played in the browser", set the viewport to 1280×800, and turn on the fullscreen button.
 
 ## AI disclosure
-<<<<<<< HEAD
-The code was written with Claude (Anthropic). Disclose this in your G4C submission.
-=======
-Code written with Claude (Anthropic). Disclose this in the G4C and any other submission.
+The code was written with Claude (Anthropic). Disclose this in the G4C and any other submission.
 2026-12-19, also with Claude: keyboard/screen-reader upgrade cards, reduced-motion support, headless Playwright playtests, CI and `ROADMAP.md`.
+2026-12-23, also with Claude: evolution rework, module split, culling and adaptive resolution, phone HUD, classroom mode.
 
 ## Tests
 ```bash
 npm install && npx playwright install chromium
-npm test   # 3 headless playtests: unaided bot, strong bot beats the boss, keyboard cards
+npm test   # colour-vision check + 6 headless playtests (unaided merge, wrong answers never merge, full win, keyboard cards, keyboard quiz, classroom mode)
 ```
->>>>>>> b5420bd7b430f0a95ceadfb839f8a034eab4a393

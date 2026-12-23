@@ -114,3 +114,23 @@ test("quiz answers work with number keys and Enter", async () => {
     await page.waitForFunction(() => window.__sym.state === "play");
   });
 });
+
+test("classroom mode runs a 5-question quiz before and after and saves the result", async () => {
+  await withPage(async (page) => {
+    const answerAll = async () => {
+      for (let i = 0; i < 5; i++) { await page.waitForFunction(() => window.__sym.state === "test"); await page.keyboard.press("1"); }
+    };
+    await page.click("#classBtn");
+    await answerAll();
+    await page.waitForFunction(() => window.__sym.state === "play");
+    await page.evaluate(() => { const g = window.__sym.game; g.p.spores = 0; g.p.inv = 0; g.hurtPlayer(999, null); });
+    await page.waitForSelector("#postBtn:not(.hidden)");
+    await page.click("#postBtn");
+    await answerAll();
+    await page.waitForSelector("#classBox:not(.hidden)");
+    const text = await page.textContent("#classResult");
+    assert.match(text, /Before: \d of 5 · After: \d of 5/);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("symbiont_classroom")).length);
+    assert.strictEqual(saved, 1);
+  });
+});

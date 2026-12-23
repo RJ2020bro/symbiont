@@ -1,0 +1,26 @@
+// Canvas setup, shared helpers and constants.
+'use strict';
+const cv = document.getElementById('c');
+const cx = cv.getContext('2d');
+let VW = 0, VH = 0;
+// Pixel density cap. The main loop lowers it if frames run slow (old phones, Chromebooks).
+let renderScale = 2;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, renderScale);
+  VW = window.innerWidth; VH = window.innerHeight;
+  cv.width = Math.floor(VW * dpr); cv.height = Math.floor(VH * dpr);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize); resize();
+
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pickOne = arr => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const TAU = Math.PI * 2;
+const WORLD = { w: 2400, h: 1600 };
+const ERA_LEN = 60;
+const REDUCED_MOTION = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+

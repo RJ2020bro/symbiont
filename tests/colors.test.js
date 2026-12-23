@@ -5,7 +5,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const html = fs.readFileSync(path.join(__dirname, "..", "js", "data.js"), "utf8");
 const color = (key) => {
   const m = html.match(new RegExp(`\\b${key}: \\{ name: '[^']+', color: '(#[0-9a-fA-F]{6})'`));
   assert.ok(m, `colour for ${key} not found`);
