@@ -1,0 +1,9 @@
+{
+  "name": "symbiont",
+  "version": "2.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Symbiont: Life Bounces Back, an evolution game where merges are unlocked by answers (Games for Change Student Challenge 2027)",
+  "scripts": { "test": "node --test tests/colors.test.js tests/game.test.js" },
+  "devDependencies": { "playwright": "^1.49.0" }
+}

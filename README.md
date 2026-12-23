@@ -19,7 +19,7 @@ Missed questions come back later as memory checks. The end screen shows what you
 Made for the Games for Change Student Challenge 2027, whose prompt is **"Bounce Back"**. Entries are due Mar 29, 2027.
 
 ## Play
-Open `index.html` in a browser. There's no build step, and it works offline (the font falls back if it can't load).
+Open `index.html` in a browser. There is no build step, and it works offline.
 
 | Input | Action |
 |---|---|
@@ -38,4 +38,15 @@ There are 34 questions, each with an explanation. The topics are gene transfer, 
 Zip `index.html`, then on itch.io: New project, Kind: HTML, upload the zip, tick "This file will be played in the browser", set the viewport to 1280×800, and turn on the fullscreen button.
 
 ## AI disclosure
+<<<<<<< HEAD
 The code was written with Claude (Anthropic). Disclose this in your G4C submission.
+=======
+Code written with Claude (Anthropic). Disclose this in the G4C and any other submission.
+2026-12-19, also with Claude: keyboard/screen-reader upgrade cards, reduced-motion support, headless Playwright playtests, CI and `ROADMAP.md`.
+
+## Tests
+```bash
+npm install && npx playwright install chromium
+npm test   # 3 headless playtests: unaided bot, strong bot beats the boss, keyboard cards
+```
+>>>>>>> b5420bd7b430f0a95ceadfb839f8a034eab4a393
