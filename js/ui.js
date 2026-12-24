@@ -3,7 +3,7 @@
 // ---------- input ----------
 const keys = new Set();
 const touch = { active: false, id: null, sx: 0, sy: 0, x: 0, y: 0 };
-let isTouch = false;
+let isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches; // phones show DASH/PULSE from the first frame
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   keys.add(k);

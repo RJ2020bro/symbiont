@@ -42,6 +42,8 @@
   #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-left:4px solid var(--gold);border-radius:2px;padding:10px 16px;max-width:min(560px,90vw);font-size:15px;pointer-events:none;transition:opacity .4s;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.35)}
   #toast b{color:var(--gold)}
   .touchbtn{position:fixed;bottom:28px;width:78px;height:78px;border-radius:50%;background:rgba(243,236,224,.14);border:2px solid #f3ece0;color:#f3ece0;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px;pointer-events:auto}
+  /* phones and tablets see touch controls, never keyboard keys */
+  .keys-touch{display:none}@media (hover:none) and (pointer:coarse){.keys-kb{display:none}.keys-touch{display:grid}}
   #bDash{right:118px}#bPulse{right:24px;bottom:110px}
   .small{font-size:13px;color:var(--dim)}
   a{color:var(--hema)}
@@ -62,6 +64,20 @@
   .forms span{font-size:13px;padding:2px 8px;border-radius:2px;border:1px solid var(--rule);color:var(--dim)}
   .forms span.on{border-color:var(--hema);background:var(--hema);color:var(--paper)}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#2b180e">
+<script>
+// installable and offline on https; reload once when a new version takes over
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  var hadSW = !!navigator.serviceWorker.controller, reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
+  addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) { r.update(); }).catch(function () {}); });
+}
+</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -72,18 +88,25 @@
     <div class="sub">Life bounces back</div>
     <p>3.5 billion years ago, you are one small cell in an ancient ocean. Merge with other microbes to evolve: a borrowed gene, a mitochondrion, a chloroplast, and finally a body made of many cells. A merge only works if you understand it, so each one asks you a question.</p>
     <p>Live through the Great Oxidation Event and Snowball Earth, then face a Cambrian predator.</p>
-    <div class="keys">
-      <span>WASD / arrows</span><span>Move (touch: drag on the left side)</span>
+    <div class="keys keys-kb">
+      <span>WASD / arrows</span><span>Move</span>
       <span>Automatic</span><span>You shoot enzymes at the nearest threat</span>
       <span>Space</span><span>Dash</span>
       <span>E / Shift</span><span>Pulse (needs a mitochondrion)</span>
       <span>Glowing microbe</span><span>Touch it to try a merge</span>
       <span>P / Esc</span><span>Pause</span>
     </div>
+    <div class="keys keys-touch">
+      <span>Drag</span><span>Hold and drag on the left of the screen to swim</span>
+      <span>Automatic</span><span>You shoot enzymes at the nearest threat</span>
+      <span>DASH</span><span>Burst of speed (button, bottom right)</span>
+      <span>PULSE</span><span>Shockwave once you have a mitochondrion</span>
+      <span>Glowing microbe</span><span>Swim into it to try a merge</span>
+    </div>
     <button id="startBtn">Start</button>
     <button class="alt" id="howBtn">The science</button>
     <button class="alt" id="classBtn">Classroom mode</button>
-    <p class="small">Classroom mode adds a 5-question quiz before and after, to see what players learned. Best run: <span id="best">none yet</span></p>
+    <p class="small">Classroom mode adds a 5-question quiz before and after, to see what players learned. Best run: <span id="best">none yet</span> · <a href="privacy.html" style="color:inherit">Privacy</a></p>
   </div>
 </div>
 
