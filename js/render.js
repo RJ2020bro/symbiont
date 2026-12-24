@@ -51,6 +51,19 @@ Object.assign(Game.prototype, {
       cx.fillRect(m, 0, WORLD.w - 2 * m, my); cx.fillRect(m, WORLD.h - my, WORLD.w - 2 * m, my);
       cx.strokeStyle = 'rgba(255,255,255,.8)'; cx.lineWidth = 3; cx.strokeRect(m, my, WORLD.w - 2 * m, WORLD.h - 2 * my);
     }
+    if (this.meteors) for (const m of this.meteors) {
+      if (!vis(m, m.r)) continue;
+      if (!m.hit) {
+        const k = 1 - m.t / m.max;
+        cx.strokeStyle = 'rgba(255,90,60,.8)'; cx.lineWidth = 2; cx.setLineDash(DASH); cx.beginPath(); cx.arc(m.x, m.y, m.r, 0, TAU); cx.stroke(); cx.setLineDash(NO_DASH);
+        cx.fillStyle = `rgba(255,90,60,${0.1 + 0.25 * k})`; cx.beginPath(); cx.arc(m.x, m.y, m.r * k, 0, TAU); cx.fill();
+        const fy = m.y - (1 - k) * 520, fx = m.x + (1 - k) * 260;
+        cx.strokeStyle = 'rgba(255,200,120,.75)'; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(fx, fy); cx.lineTo(fx + 40, fy - 80); cx.stroke();
+        cx.fillStyle = '#ffe2a8'; cx.beginPath(); cx.arc(fx, fy, 7, 0, TAU); cx.fill();
+      } else {
+        cx.fillStyle = `rgba(40,16,10,${0.5 * Math.max(0, 1 + m.t / 0.4)})`; cx.beginPath(); cx.arc(m.x, m.y, m.r, 0, TAU); cx.fill();
+      }
+    }
     cx.fillStyle = '#ffd98a';
     for (const o of this.orbs) if (vis(o)) { cx.beginPath(); cx.arc(o.x, o.y, 4 + Math.sin(o.t * 6), 0, TAU); cx.fill(); }
 
@@ -157,8 +170,9 @@ Object.assign(Game.prototype, {
     cx.fillText(E.name, rx, hy + 14);
     cx.font = `${compact ? 12 : 14}px ${SANS}`; cx.fillStyle = '#ddd0c4'; cx.fillText(E.when, rx, hy + 31);
     const ew = compact ? VW - bw - 44 : 180;
-    if (E.gate) { cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(rx - ew, hy + 38, ew, 6); cx.fillStyle = '#f2b25c'; cx.fillRect(rx - ew, hy + 38, ew * Math.min(1, this.eraT / ERA_LEN), 6); }
-    const goal = E.gate ? (this.merged.has(E.gate) ? `Merged: ${GATES[E.gate].short} ✓` : `Goal: merge with ${GATES[E.gate].goal}`) : 'Goal: survive Anomalocaris';
+    if (!E.boss) { cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(rx - ew, hy + 38, ew, 6); cx.fillStyle = '#f2b25c'; cx.fillRect(rx - ew, hy + 38, ew * Math.min(1, this.eraT / this.eraLen()), 6); }
+    const goal = E.gate ? (this.merged.has(E.gate) ? `Merged: ${GATES[E.gate].short} ✓` : `Goal: merge with ${GATES[E.gate].goal}`)
+      : E.boss ? `Goal: survive ${ENEMY_KINDS[E.boss].name}` : E.hazard === 'impact' ? 'Goal: dodge the falling debris' : 'Goal: swim through time';
     cx.fillStyle = E.gate && this.merged.has(E.gate) ? '#8fe3c4' : '#ffd98a';
     if (compact) { cx.textAlign = 'left'; cx.fillText(goal, hx, hy + 82); }
     else { cx.fillText(goal, rx, hy + 64); cx.fillStyle = '#c4f5e3'; cx.fillText(`Form: ${this.formName()}`, rx, hy + 84); }
@@ -177,7 +191,7 @@ Object.assign(Game.prototype, {
       cx.fillStyle = 'rgba(0,0,0,.5)'; cx.fillRect((VW - w) / 2, VH - 40, w, 16);
       cx.fillStyle = '#e0533d'; cx.fillRect((VW - w) / 2, VH - 40, w * b.hp / b.maxHp, 16);
       cx.fillStyle = '#fff'; cx.font = '700 15px Georgia,serif'; cx.textAlign = 'center';
-      cx.fillText('Anomalocaris', VW / 2, VH - 46); cx.textAlign = 'left';
+      cx.fillText(ENEMY_KINDS[b.kind].name, VW / 2, VH - 46); cx.textAlign = 'left';
       pointAt(b, '#e0533d');
     }
     if (this.eraCard > 0) this.drawEraCard();
@@ -196,7 +210,7 @@ Object.assign(Game.prototype, {
     cx.fillStyle = '#b8325a'; cx.fillRect(x0, y0, 4, 118);
     cx.fillStyle = '#22161b'; cx.font = '700 26px Georgia,serif'; cx.textAlign = 'left';
     cx.fillText(E.name, x0 + 20, y0 + 36);
-    cx.fillStyle = '#5e4c52'; cx.font = 'italic 16px Georgia,serif'; cx.fillText(E.when, x0 + 20, y0 + 58);
+    cx.fillStyle = '#5e4c52'; cx.font = 'italic 16px Georgia,serif'; cx.fillText(E.when, x0 + 20, y0 + 56);
     // timeline: five eras spaced evenly, line from left to right
     const lx0 = x0 + 28, lx1 = x0 + w - 28, ly = y0 + 88;
     cx.strokeStyle = '#c9bba5'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(lx0, ly); cx.lineTo(lx1, ly); cx.stroke();
@@ -205,8 +219,8 @@ Object.assign(Game.prototype, {
       cx.fillStyle = i < this.era ? '#3d2c6b' : i === this.era ? '#b8325a' : '#e8dfcf';
       cx.beginPath(); cx.arc(x, ly, i === this.era ? 8 : 5, 0, TAU); cx.fill();
       cx.strokeStyle = '#3d2c6b'; cx.lineWidth = 1; cx.stroke();
-      cx.fillStyle = '#5e4c52'; cx.font = '12px system-ui,sans-serif'; cx.textAlign = 'center';
-      cx.fillText(e.when.replace(' years ago', '').replace('billion', 'bn').replace('million', 'm'), x, ly + 22);
+      cx.fillStyle = '#5e4c52'; cx.font = `${w < 480 ? 10 : 11}px system-ui,sans-serif`; cx.textAlign = 'center';
+      cx.fillText(e.when.replace(' years ago', '').replace('billion', 'bn').replace('million', 'm'), x, i % 2 ? ly - 12 : ly + 20);
     });
     cx.textAlign = 'left'; cx.globalAlpha = 1;
   }
@@ -250,11 +264,17 @@ function drawPartner(gate, x, y, r, wob, color) {
   if (gate === 'hgt') { cx.beginPath(); cx.ellipse(x, y, r * 1.3, r * 0.7, wob * 0.3, 0, TAU); cx.fill(); cx.stroke(); cx.strokeStyle = '#fff'; cx.beginPath(); cx.arc(x, y, r * 0.35, 0, TAU); cx.stroke(); }
   else if (gate === 'mito') { cx.beginPath(); cx.ellipse(x, y, r * 1.3, r * 0.75, wob * 0.3, 0, TAU); cx.fill(); cx.stroke(); cx.strokeStyle = 'rgba(120,40,0,.6)'; cx.beginPath(); for (let i = -2; i <= 2; i++) { cx.moveTo(x + i * 5, y - 6); cx.lineTo(x + i * 5 + 2, y + 6); } cx.stroke(); }
   else if (gate === 'chloro') { for (let i = 0; i < 4; i++) { cx.beginPath(); cx.arc(x + (i - 1.5) * r * 0.7, y + Math.sin(wob + i) * 2, r * 0.45, 0, TAU); cx.fill(); cx.stroke(); } }
+  else if (gate === 'land') {
+    cx.strokeStyle = color; cx.lineWidth = 2; cx.beginPath();
+    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + wob * 0.2; cx.moveTo(x, y); const mx = x + Math.cos(a) * r, my = y + Math.sin(a) * r; cx.lineTo(mx, my); cx.lineTo(mx + Math.cos(a + 0.6) * r * 0.6, my + Math.sin(a + 0.6) * r * 0.6); cx.moveTo(mx, my); cx.lineTo(mx + Math.cos(a - 0.6) * r * 0.5, my + Math.sin(a - 0.6) * r * 0.5); }
+    cx.stroke(); cx.fillStyle = color; cx.beginPath(); cx.arc(x, y, r * 0.35, 0, TAU); cx.fill();
+  }
+  else if (gate === 'gut') { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + wob * 0.15; cx.beginPath(); cx.ellipse(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, r * 0.5, r * 0.22, a, 0, TAU); cx.fill(); cx.stroke(); } }
   else { cx.fillStyle = '#6fcfac'; blob(x, y, r, wob, 0.1); cx.fill(); cx.stroke(); cx.fillStyle = 'rgba(30,70,60,.7)'; cx.beginPath(); cx.arc(x, y, 4, 0, TAU); cx.fill(); }
 }
 function drawEnemy(e, t) {
   const k = ENEMY_KINDS[e.kind], col = e.hit > 0 ? '#ffffff' : k.color;
-  const a = e.kind === 'boss' ? (e.face || 0) : Math.atan2(e.vy, e.vx);
+  const a = e.isBoss ? (e.face || 0) : Math.atan2(e.vy, e.vx);
   cx.save(); cx.translate(e.x, e.y); cx.rotate(a);
   if (e.kind === 'virus') {
     cx.rotate(Math.PI / 2); cx.fillStyle = col; cx.strokeStyle = col; cx.lineWidth = 1.5;
@@ -265,6 +285,18 @@ function drawEnemy(e, t) {
     cx.fillStyle = col; cx.globalAlpha = 0.85; blob(0, 0, e.r, t * 2 + e.wob, 0.18); cx.fill(); cx.globalAlpha = 1;
     cx.fillStyle = 'rgba(60,20,90,.6)'; cx.beginPath(); cx.arc(-4, 2, 7, 0, TAU); cx.fill();
     cx.fillStyle = 'rgba(255,255,255,.3)'; cx.beginPath(); cx.arc(6, -6, 3, 0, TAU); cx.arc(8, 6, 2, 0, TAU); cx.fill();
+  } else if (e.kind === 'raptor' || e.kind === 'rex') {
+    // side-on theropod seen from above: tail, body, big head, legs that step
+    const R = e.r, rex = e.kind === 'rex', step = Math.sin(t * (rex ? 7 : 14) + e.wob) * R * 0.25;
+    cx.fillStyle = rex ? '#7a2e1d' : '#8a3b20';
+    cx.beginPath(); cx.moveTo(-R * 0.4, -R * 0.18); cx.quadraticCurveTo(-R * 1.3, Math.sin(t * 3) * R * 0.2, -R * 1.9, Math.sin(t * 3 + 1) * R * 0.3); cx.quadraticCurveTo(-R * 1.3, R * 0.05, -R * 0.4, R * 0.18); cx.fill();
+    for (const s of [-1, 1]) { cx.fillStyle = rex ? '#6b2818' : '#7b331c'; cx.beginPath(); cx.ellipse(-R * 0.1 + s * step, s * R * 0.42, R * 0.28, R * 0.12, 0, 0, TAU); cx.fill(); }
+    cx.fillStyle = col; cx.beginPath(); cx.ellipse(0, 0, R * 0.75, R * 0.42, 0, 0, TAU); cx.fill();
+    cx.beginPath(); cx.ellipse(R * 0.85, 0, R * (rex ? 0.5 : 0.38), R * (rex ? 0.32 : 0.22), 0, 0, TAU); cx.fill();
+    cx.fillStyle = 'rgba(255,220,180,.25)'; for (let i = 0; i < 5; i++) { cx.beginPath(); cx.ellipse(-R * 0.4 + i * R * 0.2, 0, R * 0.06, R * 0.3, 0, 0, TAU); cx.fill(); }
+    cx.fillStyle = '#ffd36b'; for (const s of [-1, 1]) { cx.beginPath(); cx.arc(R * 0.95, s * R * (rex ? 0.18 : 0.12), rex ? 5 : 3, 0, TAU); cx.fill(); }
+    if (rex) { cx.fillStyle = '#5c2014'; for (const s of [-1, 1]) { cx.beginPath(); cx.ellipse(R * 0.45, s * R * 0.42, R * 0.1, R * 0.05, s * 0.6, 0, TAU); cx.fill(); } }
+    if (e.mode === 'aim') { cx.strokeStyle = 'rgba(255,90,60,.5)'; cx.lineWidth = 3; cx.setLineDash([12, 10]); cx.beginPath(); cx.moveTo(R * 1.3, 0); cx.lineTo(R + 460, 0); cx.stroke(); cx.setLineDash([]); }
   } else if (e.kind === 'boss') {
     // segmented body with swimming flaps, stalked eyes and two spiny front limbs
     const R = e.r;
@@ -296,7 +328,7 @@ function drawEnemy(e, t) {
     else { cx.beginPath(); cx.ellipse(0, 0, e.r * 1.3, e.r * 0.75, 0, 0, TAU); cx.fill(); cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.arc(e.r * 0.4, -3, 2.5, 0, TAU); cx.arc(e.r * 0.4, 3, 2.5, 0, TAU); cx.fill(); }
   }
   cx.restore();
-  if (e.kind !== 'boss' && e.hp < e.maxHp) {
+  if (!e.isBoss && e.hp < e.maxHp) {
     cx.fillStyle = 'rgba(0,0,0,.5)'; cx.fillRect(e.x - 12, e.y - e.r - 10, 24, 3);
     cx.fillStyle = '#ff6b6b'; cx.fillRect(e.x - 12, e.y - e.r - 10, 24 * e.hp / e.maxHp, 3);
   }

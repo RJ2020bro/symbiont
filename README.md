@@ -1,6 +1,6 @@
 # Symbiont: Life Bounces Back
 
-You start 3.5 billion years ago as one archaeon in an oxygen-free ocean. To evolve, you merge with other microbes: you borrow a gene, take in the bacterium that becomes your mitochondrion, then a cyanobacterium that becomes your chloroplast, and finally your daughter cells stay stuck to you and you become multicellular.
+A short prologue runs from the Big Bang to the first cells. Then you are one archaeon in an oxygen-free ocean, 3.5 billion years ago, and the run ends in the present day. To evolve, you merge with other microbes: you borrow a gene, take in the bacterium that becomes your mitochondrion, then a cyanobacterium that becomes your chloroplast, your daughter cells stay stuck to you and you become multicellular, you follow plants and fungi onto land, outlast Tyrannosaurus and the asteroid, and finally take on the bacteria in your own gut. One run takes about five minutes.
 
 **The twist: a merge only works if you understand it.** Touching a merge partner asks a question about that exact step. Get it right and you evolve on the spot. Get it wrong and you see the explanation, the partner swims off, and it comes back with a new question. You can't leave an era until you've made its merge, so how far you get depends on what you've learned.
 
@@ -8,11 +8,16 @@ Each era is a real turning point that life bounced back from:
 
 | Era | When | Hazard | Merge |
 |---|---|---|---|
+| From the Big Bang | 13.8 billion years ago | none (16 s prologue, one question) | none |
 | Archean ocean | 3.5 billion years ago | rival bacteria, viruses | catalase gene (gene transfer) |
 | Great Oxidation | 2.4 billion years ago | oxygen waves: hide in the mud, or ride them once you have a mitochondrion | mitochondrion |
 | First algae | 1.5 billion years ago | predatory protists | chloroplast (heal in sunlight) |
 | Snowball Earth | 700 million years ago | ice closing in, warm vents | multicellularity |
 | Cambrian explosion | 540 million years ago | boss: Anomalocaris | none |
+| Life moves onto land | 375 million years ago | rival animals | root fungus (land) |
+| Age of dinosaurs | 68 million years ago | raptors, boss: Tyrannosaurus | none |
+| The impact | 66 million years ago | falling debris (24 s, one question) | none |
+| Today | now | everything | gut bacteria (microbiome) |
 
 Missed questions come back later as memory checks. The end screen shows what you got right and what to review.
 
@@ -32,7 +37,7 @@ Open `index.html` in a browser. There is no build step, and it works offline.
 | P / Esc | Pause |
 
 ## Science
-There are 34 questions, each with an explanation. The topics are gene transfer, the Great Oxidation Event, mitochondria, chloroplasts, Snowball Earth, multicellularity, the Cambrian, and the trait cards (flagellum, CRISPR, endospores, biofilms, lysozyme, eyespots, bacteriocins). The game squeezes the timescales and simplifies some steps. For example, the catalase gene stands in for the oxygen defenses that early microbes gained through gene transfer.
+There are 49 questions, each with an explanation. The topics are the early universe, gene transfer, the Great Oxidation Event, mitochondria, chloroplasts, Snowball Earth, multicellularity, the Cambrian, life on land, dinosaurs, the asteroid impact, the human microbiome, and the trait cards (flagellum, CRISPR, endospores, biofilms, lysozyme, eyespots, bacteriocins). The game squeezes the timescales and simplifies some steps. For example, the catalase gene stands in for the oxygen defenses that early microbes gained through gene transfer.
 
 ## Classroom mode
 "Classroom mode" on the title screen gives a 5-question quiz (gene transfer, oxygen, mitochondria, chloroplasts, multicellularity) before play, with no feedback, and the same questions shuffled after. The score change is saved on the device and can be copied as CSV for a teacher or a playtest log.

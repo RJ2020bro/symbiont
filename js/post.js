@@ -59,7 +59,7 @@ const post = (() => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gc.width, gc.height);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bl[1]);
     const E = g ? ERAS[g.era] : null, cam = g && g.cam ? g.cam : { x: now * .02, y: 0 };
-    const fog = E ? (E.hazard === 'ice' ? .9 : E.hazard === 'oxygen' ? .35 : 0) : .2;
+    const fog = E ? (E.hazard === 'ice' ? .9 : E.hazard === 'impact' ? .6 : E.hazard === 'oxygen' ? .35 : 0) : .2;
     draw(pComp, p => { gl.uniform1i(U(p, 't'), 0); gl.uniform1i(U(p, 'b'), 1); gl.uniform2f(U(p, 'px'), 1 / gc.width, 1 / gc.height); gl.uniform2f(U(p, 'cam'), cam.x, -cam.y);
       gl.uniform1f(U(p, 'tm'), now / 1000); gl.uniform1f(U(p, 'fog'), fog); gl.uniform1f(U(p, 'caus'), E && E.hazard === 'ice' ? .18 : .32); gl.uniform1f(U(p, 'gloss'), .5); });
   };

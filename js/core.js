@@ -21,7 +21,7 @@ const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const TAU = Math.PI * 2;
 const WORLD = { w: 2400, h: 1600 };
-const ERA_LEN = 60;
+const ERA_LEN = 30; // seconds per era; eras can override with len
 // Player settings (plan step 34). Saved on the device only.
 const PREFS = Object.assign({ vol: 1, rm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), tz: 1 },
   (() => { try { return JSON.parse(localStorage.getItem('symbiont_prefs') || '{}'); } catch (e) { return {}; } })());

@@ -17,7 +17,7 @@ const classroom = {
   post() {
     $('postBtn').classList.add('hidden'); $('endUI').classList.add('hidden');
     runTest(shuffle(this.qs.slice()), 'After playing', n => {
-      const g = game, row = { when: new Date().toLocaleString(), pre: this.pre, post: n, merges: g.merged.size, won: !!g.bossDead };
+      const g = game, row = { when: new Date().toLocaleString(), pre: this.pre, post: n, merges: g.merged.size, won: !!g.won };
       const all = this.load(); all.push(row); try { localStorage.setItem(CLASS_KEY, JSON.stringify(all)); } catch (e) {}
       const gain = all.reduce((s, r) => s + r.post - r.pre, 0) / all.length;
       $('classResult').innerHTML = `<b>Before: ${row.pre} of 5 · After: ${row.post} of 5</b> (${row.post - row.pre >= 0 ? '+' : ''}${row.post - row.pre})<br>` +

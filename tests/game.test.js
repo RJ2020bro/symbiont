@@ -68,19 +68,19 @@ test("wrong answers never unlock a merge, and missed questions come back", async
   await withPage(async (page) => {
     const r = await play(page, { god: true, untilMs: 25000, answerRight: false });
     assert.deepStrictEqual(r.merged, [], JSON.stringify(r));
-    assert.strictEqual(r.era, 0, JSON.stringify(r));
+    assert.strictEqual(r.era, 1, JSON.stringify(r));
     assert.ok(r.answered >= 2 && r.correct === 0, JSON.stringify(r));
     const retry = await page.evaluate(() => window.__sym.game.retry.length);
     assert.ok(retry >= 1, "missed questions are queued for review");
   });
 });
 
-test("a strong player makes all four merges and beats Anomalocaris", async () => {
+test("a strong player makes every merge, beats both bosses and reaches today", async () => {
   await withPage(async (page) => {
-    const r = await play(page, { god: true, untilMs: 150000 });
+    const r = await play(page, { god: true, untilMs: 240000 });
     assert.strictEqual(r.state, "end", JSON.stringify(r));
     assert.strictEqual(r.won, true, JSON.stringify(r));
-    assert.deepStrictEqual(r.merged.sort(), ["chloro", "hgt", "mito", "multi"], JSON.stringify(r));
+    assert.deepStrictEqual(r.merged.sort(), ["chloro", "gut", "hgt", "land", "mito", "multi"], JSON.stringify(r));
   });
 });
 
@@ -105,7 +105,7 @@ test("quiz answers work with number keys and Enter", async () => {
     await page.evaluate(() => {
       window.__sym.startGame();
       const g = window.__sym.game;
-      g.spawnPartner(); g.partner.x = g.p.x; g.partner.y = g.p.y;
+      g.startEra(1); g.spawnPartner(); g.partner.x = g.p.x; g.partner.y = g.p.y;
     });
     await page.waitForFunction(() => window.__sym.state === "quiz");
     await page.keyboard.press("1");

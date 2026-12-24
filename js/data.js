@@ -37,6 +37,26 @@ const QUESTIONS = [
   { t: 'cambrian', q: 'What happened in the Cambrian explosion, about 540 million years ago?', a: ['Most major animal groups appear in the fossil record', 'Life began', 'Plants first grew on land'], c: 0, why: 'In about 20 million years, fossils of arthropods, mollusks, worms and early chordates appear.' },
   { t: 'cambrian', q: 'What was Anomalocaris?', a: ['A large Cambrian predator with grasping front limbs', 'A kind of bacterium', 'A dinosaur'], c: 0, why: 'At up to about a meter long, Anomalocaris was one of the biggest animals of its time. It had big compound eyes and spiny front limbs.' },
   { t: 'cambrian', q: 'How might predators have sped up evolution?', a: ['Prey evolved shells, spines and eyes to survive', 'Predators ate all the plants', 'Predators stopped reproduction'], c: 0, why: 'An arms race between hunters and hunted favored armor, speed and better senses on both sides.' },
+  // the universe before life
+  { t: 'cosmos', q: 'About how old is the universe?', a: ['13.8 billion years', '4.5 billion years', '6,000 years'], c: 0, why: 'The afterglow of the Big Bang (the cosmic microwave background) dates the universe to about 13.8 billion years. Earth is about 4.54 billion years old.' },
+  { t: 'cosmos', q: 'Where did the carbon and oxygen in your body come from?', a: ['Made inside stars and scattered when they died', 'Made in the Big Bang', 'Made by early bacteria'], c: 0, why: 'The Big Bang made almost only hydrogen and helium. Heavier elements were forged by fusion in stars and spread by supernovae and stellar winds.' },
+  { t: 'cosmos', q: 'What is the oldest evidence of life on Earth?', a: ['Microbial fossils and chemical traces about 3.5 to 3.7 billion years old', 'Dinosaur bones', 'Fossils of the first fish'], c: 0, why: 'Stromatolites (layered mats built by microbes) in Western Australia are about 3.5 billion years old, and carbon traces in Greenland rocks may be older.' },
+  // life on land
+  { t: 'land', q: 'Which partners helped the first plants survive on land?', a: ['Fungi living in and around their roots', 'Dinosaurs', 'Viruses'], c: 0, why: 'Fossils from the Rhynie chert in Scotland (about 407 million years old) show fungi inside early plants. Today most plants still trade sugar for water and minerals with mycorrhizal fungi.' },
+  { t: 'land', q: 'What was Tiktaalik?', a: ['A fish with sturdy fins and a neck, close to the first four-legged animals', 'The first bird', 'A giant insect'], c: 0, why: 'Tiktaalik lived about 375 million years ago. It had gills and lungs, a flat head, and fins with wrist-like bones.' },
+  { t: 'land', q: 'Why did plants need to colonize land before animals could live there?', a: ['Animals need plants for food and shelter', 'Plants made the land warmer', 'Plants scared off predators'], c: 0, why: 'Plants were the base of the first land food webs. Insects and other arthropods came ashore with them, and vertebrates followed the food.' },
+  // dinosaurs
+  { t: 'dino', q: 'Which living animals are dinosaurs?', a: ['Birds', 'Crocodiles', 'Lizards'], c: 0, why: 'Birds evolved from small feathered theropods, the same group as Tyrannosaurus. A pigeon is a living dinosaur; a crocodile is a cousin.' },
+  { t: 'dino', q: 'About how long did dinosaurs rule the land?', a: ['About 165 million years', 'About 1 million years', 'About 10,000 years'], c: 0, why: 'Dinosaurs appeared about 230 million years ago and dominated until 66 million years ago. Humans have been around for about 300,000 years.' },
+  { t: 'dino', q: 'Did Tyrannosaurus and Stegosaurus ever meet?', a: ['No, about 80 million years separate them', 'Yes, they lived side by side', 'Only in Asia'], c: 0, why: 'Stegosaurus lived about 150 million years ago. Tyrannosaurus lived about 68 to 66 million years ago, closer in time to us than to Stegosaurus.' },
+  // the impact
+  { t: 'impact', q: 'What ended the age of dinosaurs 66 million years ago?', a: ['An asteroid about 10 km wide hit Mexico', 'An ice age', 'Early humans hunted them'], c: 0, why: 'The Chicxulub crater lies under the Yucatan Peninsula. A worldwide layer of iridium-rich clay marks the impact.' },
+  { t: 'impact', q: 'Which animals were most likely to survive the impact?', a: ['Small ones that could burrow or hide and eat many foods', 'The biggest predators', 'Animals that only ate one plant'], c: 0, why: 'Sunlight was blocked for months and food chains collapsed. Small animals with flexible diets, like early mammals and birds, made it through.' },
+  { t: 'impact', q: 'About how much of life on Earth went extinct in that event?', a: ['About three of every four species', 'Almost none', 'Every living thing'], c: 0, why: 'About 75% of species vanished, including every non-bird dinosaur. The survivors filled the empty world, and mammals spread into it.' },
+  // today
+  { t: 'today', q: 'Roughly how many bacteria live in and on a human body?', a: ['About as many as the body\'s own cells', 'About 10 bacteria', 'None in a healthy person'], c: 0, why: 'A 2016 estimate puts it at about 38 trillion bacteria against about 30 trillion human cells, a ratio near 1 to 1 (the old "10 to 1" figure was wrong).' },
+  { t: 'today', q: 'What do gut bacteria do for you?', a: ['Digest fibre, make some vitamins and train the immune system', 'Nothing useful', 'Pump blood'], c: 0, why: 'Gut microbes break down fibre into short-chain fatty acids, make vitamin K and some B vitamins, and help teach immune cells what to ignore.' },
+  { t: 'today', q: 'Which part of every one of your cells was once a free-living bacterium?', a: ['The mitochondria', 'The nucleus', 'The cell membrane'], c: 0, why: 'The merge you made two billion years ago is still inside you. Your mitochondria even carry their own small loop of DNA, passed down from your mother.' },
   // traits
   { t: 'flag', q: 'What powers a bacterial flagellum\'s motor?', a: ['Protons flowing across the membrane', 'Sunlight hitting the tail', 'Tiny muscles'], c: 0, why: 'The flagellum is a real rotary motor. Protons flowing into the cell turn it, more than 100 times a second.' },
   { t: 'crispr', q: 'CRISPR first evolved in microbes as a defense against what?', a: ['Viruses', 'Oxygen', 'Cold'], c: 0, why: 'Microbes save pieces of viral DNA and use them to recognize and cut that virus the next time. Scientists turned this into a gene editing tool.' },
@@ -46,10 +66,12 @@ const QUESTIONS = [
   { t: 'eye', q: 'What did early eyespots in single cells do?', a: ['Sense light so the cell could swim toward or away from it', 'Form detailed pictures', 'Detect sound'], c: 0, why: 'The alga Chlamydomonas has a light-sensing eyespot that steers it toward light it can use for photosynthesis.' },
   { t: 'toxin', q: 'What are bacteriocins?', a: ['Proteins bacteria make to kill rival bacteria', 'Vitamins bacteria make for us', 'Bacteria that live in ice'], c: 0, why: 'Bacteriocins usually target close relatives, which compete for the same food. Some are used to preserve food.' },
 ];
-const TOPIC_NAMES = { hgt: 'Gene transfer', goe: 'The Great Oxidation Event', mito: 'Mitochondria', chloro: 'Chloroplasts', ice: 'Snowball Earth', multi: 'Multicellularity', cambrian: 'The Cambrian explosion', flag: 'Flagella', crispr: 'CRISPR', spore: 'Spores', biofilm: 'Biofilms', wall: 'Cell walls', eye: 'Eyespots', toxin: 'Bacteriocins', plasmid: 'Gene transfer', colony: 'Multicellularity', metab: 'Mitochondria' };
+const TOPIC_NAMES = { cosmos: 'Stars and the early Earth', land: 'Life on land', dino: 'Dinosaurs', impact: 'The asteroid impact', today: 'Life today', hgt: 'Gene transfer', goe: 'The Great Oxidation Event', mito: 'Mitochondria', chloro: 'Chloroplasts', ice: 'Snowball Earth', multi: 'Multicellularity', cambrian: 'The Cambrian explosion', flag: 'Flagella', crispr: 'CRISPR', spore: 'Spores', biofilm: 'Biofilms', wall: 'Cell walls', eye: 'Eyespots', toxin: 'Bacteriocins', plasmid: 'Gene transfer', colony: 'Multicellularity', metab: 'Mitochondria' };
 
 // ---------- eras and merges ----------
 const ERAS = [
+  { name: 'From the Big Bang', when: '13.8 billion years ago', bg: ['#1a1433', '#040309'], zones: 'light', len: 16, calm: true, check: 'cosmos',
+    text: 'Hydrogen from the Big Bang gathers into stars. They forge carbon and oxygen, explode, and seed new worlds. Earth forms 4.54 billion years ago. Swim.' },
   { name: 'The Archean ocean', when: '3.5 billion years ago', bg: ['#4a2a16', '#120a05'], gate: 'hgt', zones: 'anoxic',
     text: 'You are a small archaeon in an iron-rich sea with no oxygen. Find the glowing bacterium and borrow one of its genes.' },
   { name: 'The Great Oxidation', when: '2.4 billion years ago', bg: ['#3d2b22', '#0e0907'], gate: 'mito', zones: 'anoxic', hazard: 'oxygen',
@@ -58,8 +80,16 @@ const ERAS = [
     text: 'Big predatory cells now hunt in the sunlit shallows. Take in a cyanobacterium and you can live on light.' },
   { name: 'Snowball Earth', when: '700 million years ago', bg: ['#1d2c3d', '#070b11'], gate: 'multi', zones: 'vent', hazard: 'ice',
     text: 'Ice is closing in from every side. Stay near the warm vents, and keep your daughter cells close.' },
-  { name: 'The Cambrian explosion', when: '540 million years ago', bg: ['#10284a', '#040a14'], zones: 'light', boss: true,
+  { name: 'The Cambrian explosion', when: '540 million years ago', bg: ['#10284a', '#040a14'], zones: 'light', boss: 'boss',
     text: 'Animals have arrived, and so has a giant predator. Survive Anomalocaris.' },
+  { name: 'Life moves onto land', when: '375 million years ago', bg: ['#26351c', '#080c05'], gate: 'land', zones: 'light',
+    text: 'Plants are creeping out of the water, and fungi are helping them. Partner with a root fungus and follow the food ashore.' },
+  { name: 'The age of dinosaurs', when: '68 million years ago', bg: ['#3a2c17', '#0d0905'], zones: 'light', boss: 'rex', dinos: true,
+    text: 'Dinosaurs rule the land. You are a small, quick animal at their feet. Outlast Tyrannosaurus.' },
+  { name: 'The impact', when: '66 million years ago', bg: ['#4a1d12', '#100504'], zones: 'vent', hazard: 'impact', len: 24, check: 'impact',
+    text: 'An asteroid 10 km wide has hit Mexico. Debris is raining down. Stay out of the red circles and bounce back.' },
+  { name: 'Today', when: 'now', bg: ['#1b2a33', '#06090c'], gate: 'gut', zones: 'light', final: true,
+    text: 'Thirty trillion cells, each still carrying the mitochondrion from your first merge. One last partner: the bacteria in your gut.' },
 ];
 
 const GATES = {
@@ -75,10 +105,16 @@ const GATES = {
   multi: { partner: 'Your own daughter cell', goal: 'your daughter cell', color: '#8fe3c4', form: 'Multicellular colony', short: 'Many cells',
     gain: 'Your daughter cells stayed stuck to you. Four of them now fight beside you, and you gain 3 health.',
     apply: (p, g) => { p.multi = true; p.maxHp += 3; p.hp += 3; for (let i = 0; i < 4; i++) g.addAlly(); } },
+  land: { partner: 'Root fungus', goal: 'a root fungus', color: '#e6c88a', form: 'Land animal', short: 'Land',
+    gain: 'Fungi fed the first land plants, and the plants fed animals. Your line walks ashore: +2 health and a faster dash.',
+    apply: (p) => { p.land = true; p.maxHp += 2; p.hp += 2; p.dashCd *= 0.75; } },
+  gut: { partner: 'Gut bacteria', goal: 'your gut bacteria', color: '#4fd6c8', form: 'Human', short: 'Microbiome',
+    gain: 'About as many bacteria as human cells now live in you. They digest your food and guard you: +3 health, and you heal slowly.',
+    apply: (p) => { p.gut = true; p.maxHp += 3; p.hp += 3; } },
 };
 // colours of everything on the player's side, checked against enemy colours in tests/colors.test.js
-const FRIEND_COLORS = { player: '#5fd0b0', archaeon: '#a982d8', daughter: '#6fcfac', gene: '#ffd98a', mito: '#ff9a4d', chloro: '#7be07b' };
-const FORM_ORDER = [['start', 'Archaeon'], ['hgt', 'Gene'], ['mito', 'Mitochondrion'], ['chloro', 'Chloroplast'], ['multi', 'Many cells']];
+const FRIEND_COLORS = { player: '#5fd0b0', archaeon: '#a982d8', daughter: '#6fcfac', gene: '#ffd98a', mito: '#ff9a4d', chloro: '#7be07b', fungus: '#e6c88a', gut: '#4fd6c8' };
+const FORM_ORDER = [['start', 'Archaeon'], ['hgt', 'Gene'], ['mito', 'Mitochondrion'], ['chloro', 'Chloroplast'], ['multi', 'Many cells'], ['land', 'Land'], ['gut', 'Human']];
 
 const ENEMY_KINDS = {
   rival: { name: 'Rival bacterium', color: '#e86a5c', r: 12, hp: 3, speed: 100, dmg: 1, xp: 1 },
@@ -87,7 +123,10 @@ const ENEMY_KINDS = {
     fact: '<b>Bdellovibrio</b> is a real predatory bacterium. It drills into other bacteria and eats them from the inside.' },
   protist: { name: 'Predatory protist', color: '#7048e8', r: 22, hp: 12, speed: 52, dmg: 2, xp: 3,
     fact: '<b>Predatory protists</b> swallow smaller cells whole. Engulfing prey this way may be how the first mitochondrion got inside its host.' },
-  boss: { name: 'Anomalocaris', color: '#e0533d', r: 58, hp: 260, speed: 70, dmg: 3, xp: 0 },
+  raptor: { name: 'Small raptor', color: '#c4572e', r: 16, hp: 5, speed: 150, dmg: 2, xp: 2,
+    fact: '<b>Raptors</b> like Velociraptor were turkey-sized and covered in feathers, not the giants in films.' },
+  boss: { name: 'Anomalocaris', color: '#e0533d', r: 58, hp: 220, speed: 70, dmg: 3, xp: 0 },
+  rex: { name: 'Tyrannosaurus', color: '#b8462c', r: 70, hp: 260, speed: 78, dmg: 3, xp: 0 },
 };
 
 const UPGRADES = [

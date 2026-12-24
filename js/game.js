@@ -35,7 +35,7 @@ class Game {
   note(key, html) { if (this.seen.has(key)) return; this.seen.add(key); toast(html, 5); }
 
   startEra(i) {
-    this.era = i; this.eraT = 0; this.eraCard = 3.2; this.wave = null; this.waveT = 14; this.nagged = false;
+    this.era = i; this.eraT = 0; this.eraCard = 3.2; this.wave = null; this.waveT = 14; this.nagged = false; this.leaving = false; this.meteors = []; this.meteorT = 2.5; this.boss = null; this.enemies = (this.enemies || []).filter(e => !e.isBoss);
     const E = ERAS[i];
     this.zones = [];
     const n = E.zones === 'vent' ? 3 : 5;
@@ -46,7 +46,8 @@ class Game {
     }
     this.partner = null; this.partnerT = E.gate ? 8 : 0;
     toast(`<b>${E.name}</b> · ${E.when}<br>${E.text}`, 6);
-    if (E.boss) this.spawnBoss();
+    if (E.boss) this.spawnBoss(E.boss);
+    if (E.calm) this.cosmicT = 0;
     this.cam.shake = 6;
   }
 
@@ -68,17 +69,20 @@ class Game {
       const a = rand(0, TAU), d = Math.max(VW, VH) * 0.6 + rand(40, 160);
       x = clamp(this.p.x + Math.cos(a) * d, 30, WORLD.w - 30); y = clamp(this.p.y + Math.sin(a) * d, 30, WORLD.h - 30);
     }
-    const hp = kind === 'boss' ? k.hp : k.hp * (1 + this.era * 0.2);
+    const hp = k.xp === 0 ? k.hp : k.hp * (1 + this.tier() * 0.2);
     const e = { kind, x, y, vx: 0, vy: 0, r: k.r, hp, maxHp: hp, wob: rand(0, TAU), hit: 0, cd: rand(1, 3), burst: 0 };
     this.enemies.push(e);
     if (k.fact) this.note('enemy_' + kind, k.fact);
     return e;
   }
 
-  spawnBoss() {
+  tier() { return Math.min(this.era, 5); } // difficulty stops climbing after the Cambrian
+  eraLen() { return ERAS[this.era].len || ERA_LEN; }
+
+  spawnBoss(kind) {
     const a = rand(0, TAU);
-    this.boss = this.spawnEnemy('boss', clamp(this.p.x + Math.cos(a) * 650, 150, WORLD.w - 150), clamp(this.p.y + Math.sin(a) * 650, 150, WORLD.h - 150));
-    this.boss.phase = 1; this.boss.cd = 3; this.boss.mode = 'swim';
+    this.boss = this.spawnEnemy(kind, clamp(this.p.x + Math.cos(a) * 650, 150, WORLD.w - 150), clamp(this.p.y + Math.sin(a) * 650, 150, WORLD.h - 150));
+    this.boss.phase = 1; this.boss.cd = 3; this.boss.mode = 'swim'; this.boss.isBoss = true;
     sfx.warn();
   }
 
@@ -152,7 +156,7 @@ class Game {
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       if (d < p.pulseR + e.r) {
         this.damageEnemy(e, p.pulseDmg * this.adaptMul());
-        const kb = e.kind === 'boss' ? 60 : 380;
+        const kb = e.isBoss ? 60 : 380;
         e.vx += (e.x - p.x) / (d || 1) * kb; e.vy += (e.y - p.y) / (d || 1) * kb;
       }
     }
@@ -186,7 +190,7 @@ class Game {
       if (p.spores > 0) {
         p.spores--; p.sporeT = 3; p.hp = 0; this.bounces++; sfx.spore();
         toast('<b>You formed a spore.</b> You will bounce back in 3 seconds.', 3);
-        for (const e of this.enemies) { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (d < 400 && e.kind !== 'boss') { e.vx += (e.x - p.x) / d * 500; e.vy += (e.y - p.y) / d * 500; } }
+        for (const e of this.enemies) { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (d < 400 && !e.isBoss) { e.vx += (e.x - p.x) / d * 500; e.vy += (e.y - p.y) / d * 500; } }
       } else this.end(false);
     }
   }
@@ -198,7 +202,7 @@ class Game {
       e.dead = true; this.kills++; sfx.kill();
       for (let i = 0; i < 12; i++) this.fx.push({ x: e.x, y: e.y, vx: rand(-140, 140), vy: rand(-140, 140), life: 0.5, max: 0.5, c: ENEMY_KINDS[e.kind].color, r: rand(2, 5) });
       for (let i = 0; i < ENEMY_KINDS[e.kind].xp; i++) this.orbs.push({ x: e.x + rand(-10, 10), y: e.y + rand(-10, 10), t: 0 });
-      if (e.kind === 'boss') { this.bossDead = true; this.cam.shake = 20; this.endT = 1.6; }
+      if (e.isBoss) { this.bossDead = true; this.cam.shake = 20; this.nextT = 1.6; toast(`<b>${ENEMY_KINDS[e.kind].name} is down.</b> Time moves on.`, 2.5); }
     } else sfx.hit();
   }
 
@@ -228,9 +232,20 @@ class Game {
     this.t += dt; this.eraT += dt;
     if (this.endT !== undefined) { this.endT -= dt; if (this.endT <= 0) { this.end(true); return; } }
 
+    if (this.nextT !== undefined) { this.nextT -= dt; if (this.nextT <= 0) { this.nextT = undefined; this.enemies = this.enemies.filter(e => !e.isBoss); this.startEra(this.era + 1); return; } }
+    // short eras with no merge or boss move on by themselves, after one question about them
+    if (!E.gate && !E.boss && this.eraT >= this.eraLen() && !this.leaving) {
+      this.leaving = true;
+      const q = E.check ? this.pickQuestion([E.check]) : null;
+      if (q) this.seenTopics.add(E.check);
+      showQuiz(q, 'Before you move on', ok => { if (ok) { this.p.hp = Math.min(this.p.maxHp, this.p.hp + 2); this.p.adapt++; } this.startEra(this.era + 1); });
+      return;
+    }
+    if (E.calm) this.cosmicFacts();
+    if (this.p.gut && this.p.sporeT <= 0) this.p.hp = Math.min(this.p.maxHp, this.p.hp + 0.25 * dt);
     // leave the era only after its merge
-    if (E.gate && this.eraT >= ERA_LEN) {
-      if (this.merged.has(E.gate)) { this.startEra(this.era + 1); return; }
+    if (E.gate && this.eraT >= this.eraLen()) {
+      if (this.merged.has(E.gate)) { if (E.final) { this.end(true); return; } this.startEra(this.era + 1); return; }
       if (!this.nagged) { this.nagged = true; toast(`To leave this era, merge with <b>${GATES[E.gate].goal}</b>.`, 4); }
     }
     if (E.gate && !this.merged.has(E.gate) && !this.partner) { this.partnerT -= dt; if (this.partnerT <= 0) { this.spawnPartner(); this.partnerT = 7; } }
@@ -303,16 +318,17 @@ class Game {
 
     // ---- spawning
     this.spawnT -= dt;
-    const cap = 24 + this.era * 6;
+    const cap = E.calm ? 0 : 24 + this.tier() * 6;
     if (this.spawnT <= 0 && this.enemies.length < cap) {
-      const pressure = Math.min(this.eraT / ERA_LEN, 1.4);
-      this.spawnT = Math.max(0.4, 1.5 - this.era * 0.2 - pressure * 0.35) * (this.boss && !this.boss.dead ? 1.8 : 1);
+      const pressure = Math.min(this.eraT / this.eraLen(), 1.4);
+      this.spawnT = Math.max(0.4, 1.5 - this.tier() * 0.2 - pressure * 0.35) * (this.boss && !this.boss.dead ? 1.8 : 1);
       if (this.t > 4) {
         const r = Math.random();
         let kind = 'rival';
         if (r < 0.3) kind = 'virus';
-        if (this.era >= 1 && r > 0.75) kind = 'bdello';
-        if (this.era >= 2 && r > 0.9) kind = 'protist';
+        if (this.era >= 2 && r > 0.75) kind = 'bdello';
+        if (this.era >= 3 && r > 0.9) kind = 'protist';
+        if (E.dinos && r > 0.6) kind = 'raptor';
         const c = kind === 'virus' ? 2 : 1;
         for (let i = 0; i < c; i++) this.spawnEnemy(kind);
       }
@@ -326,6 +342,7 @@ class Game {
       if (!this.wave) { this.waveT -= dt; if (this.waveT <= 0) this.startWave(); }
       else this.updateWave(dt);
     }
+    if (E.hazard === 'impact') this.updateMeteors(dt);
     if (E.hazard === 'ice') this.ice = Math.min(WORLD.h * 0.3, this.ice + dt * 14);
     else this.ice = Math.max(0, this.ice - dt * 120);
 
@@ -337,7 +354,7 @@ class Game {
       if (e.kind === 'virus' && this.allies.length && !p.crispr) {
         let bd = 1e12; for (const a of this.allies) { const d = dist2(a, e); if (d < bd) { bd = d; tgt = a; } }
       }
-      if (e.kind === 'boss') this.updateBoss(e, dt);
+      if (e.isBoss) this.updateBoss(e, dt);
       else {
         const dx = tgt.x - e.x, dy = tgt.y - e.y, d = Math.hypot(dx, dy) || 1;
         let sp = k.speed * (this.inIce(e) ? 0.5 : 1);
@@ -353,7 +370,7 @@ class Game {
       if (!e.dead) for (const a of this.allies) {
         if (a.hurt <= 0 && dist2(e, a) < (e.r + a.r) ** 2) {
           if (e.kind === 'virus') { e.dead = true; if (!p.crispr) a.hp -= 2; break; }
-          a.hp -= e.kind === 'boss' ? 3 : 1; a.hurt = 0.6;
+          a.hp -= e.isBoss ? 3 : 1; a.hurt = 0.6;
           const dd = Math.hypot(a.x - e.x, a.y - e.y) || 1; a.vx += (a.x - e.x) / dd * 220; a.vy += (a.y - e.y) / dd * 220;
         }
       }
@@ -362,7 +379,7 @@ class Game {
       const a = this.enemies[i], b = this.enemies[j];
       const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r, d2 = dx * dx + dy * dy;
       if (d2 < rr * rr && d2 > 0.01) {
-        const d = Math.sqrt(d2), push = (rr - d) / 2, wa = a.kind === 'boss' ? 0 : 1, wb = b.kind === 'boss' ? 0 : 1;
+        const d = Math.sqrt(d2), push = (rr - d) / 2, wa = a.isBoss ? 0 : 1, wb = b.isBoss ? 0 : 1;
         a.x -= dx / d * push * wa; a.y -= dy / d * push * wa; b.x += dx / d * push * wb; b.y += dy / d * push * wb;
       }
     }
@@ -428,11 +445,11 @@ class Game {
 
   updateBoss(e, dt) {
     const p = this.p;
-    if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; this.cam.shake = 14; toast('<b>Anomalocaris is furious.</b> Its charges come faster.', 3); }
+    if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; this.cam.shake = 14; toast(`<b>${ENEMY_KINDS[e.kind].name} is furious.</b> Its charges come faster.`, 3); }
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
     if (e.mode === 'swim') {
       e.face = Math.atan2(dy, dx);
-      const sp = ENEMY_KINDS.boss.speed;
+      const sp = ENEMY_KINDS[e.kind].speed;
       e.vx += (dx / d * sp - e.vx) * Math.min(1, dt * 2); e.vy += (dy / d * sp - e.vy) * Math.min(1, dt * 2);
       if (e.cd <= 0 && d < 700) { e.mode = 'aim'; e.aimT = e.phase === 1 ? 0.9 : 0.6; e.aim = Math.atan2(dy, dx); sfx.warn(); }
     } else if (e.mode === 'aim') {
@@ -448,30 +465,61 @@ class Game {
     }
   }
 
+  // the prologue tells the story of the universe in three beats while you swim
+  cosmicFacts() {
+    const beats = [
+      [5, 'Stars fuse hydrogen into carbon, oxygen and iron. When they die, they scatter it.'],
+      [10, 'Earth forms from that dust 4.54 billion years ago. Oceans settle within a few hundred million years.'],
+      [13.5, 'By 3.7 billion years ago, the oceans hold the first cells. One of them is you.'],
+    ];
+    for (const [t, msg] of beats) if (this.eraT >= t && this.cosmicT < t) toast(msg, 4.5);
+    this.cosmicT = this.eraT;
+  }
+
+  updateMeteors(dt) {
+    const p = this.p;
+    this.meteorT -= dt;
+    if (this.meteorT <= 0) {
+      this.meteorT = Math.max(0.55, 1.3 - this.eraT * 0.03);
+      const a = rand(0, TAU), d = rand(0, 260);
+      this.meteors.push({ x: clamp(p.x + Math.cos(a) * d, 60, WORLD.w - 60), y: clamp(p.y + Math.sin(a) * d, 60, WORLD.h - 60), r: rand(70, 105), t: 1.3, max: 1.3 });
+    }
+    for (const m of this.meteors) {
+      m.t -= dt;
+      if (m.t <= 0 && !m.hit) {
+        m.hit = true; this.cam.shake = Math.max(this.cam.shake, 7); sfx.hit();
+        if (Math.hypot(p.x - m.x, p.y - m.y) < m.r + p.r) this.hurtPlayer(2, m);
+        for (const e of this.enemies) if (!e.isBoss && Math.hypot(e.x - m.x, e.y - m.y) < m.r) this.damageEnemy(e, 99);
+        for (let i = 0; i < 16; i++) this.fx.push({ x: m.x, y: m.y, vx: rand(-200, 200), vy: rand(-200, 200), life: 0.6, max: 0.6, c: i % 2 ? '#ffb05c' : '#6b3a2a', r: rand(2, 6) });
+      }
+    }
+    this.meteors = this.meteors.filter(m => m.t > -0.4);
+  }
+
   nearestEnemy(o, range) {
     let bestE = null, bd = range * range;
     for (const e of this.enemies) { if (e.dead) continue; const d = dist2(e, o); if (d < bd) { bd = d; bestE = e; } }
     return bestE;
   }
 
-  formName() { let f = 'Archaeon'; for (const g of ['hgt', 'mito', 'chloro', 'multi']) if (this.merged.has(g)) f = GATES[g].form; return f; }
+  formName() { let f = 'Archaeon'; for (const g of ['hgt', 'mito', 'chloro', 'multi', 'land', 'gut']) if (this.merged.has(g)) f = GATES[g].form; return f; }
 
   end(won) {
     if (state !== 'play') return;
-    state = 'end'; hideTouch();
+    state = 'end'; hideTouch(); this.won = won;
     const acc = this.answered ? Math.round(this.correct / this.answered * 100) : 0;
-    const form = won ? 'Cambrian survivor' : this.formName();
+    const form = won ? 'Human, today' : this.formName();
     if (!best || (won && !best.won) || (won === !!best.won && (this.merged.size > (best.merges || 0) || (this.merged.size === best.merges && acc > best.acc)))) {
       best = { form, acc, won, merges: this.merged.size };
       try { localStorage.setItem('symbiont_best2', JSON.stringify(best)); } catch (e) {}
       showBest();
     }
-    $('endTitle').textContent = won ? 'You survived the Cambrian' : `Your line ended in ${ERAS[this.era].name.replace(/^The /, 'the ')}`;
+    $('endTitle').textContent = won ? 'You made it to today' : `Your line ended in ${ERAS[this.era].name.replace(/^The /, 'the ')}`;
     $('endForms').innerHTML = formsHTML(this.merged);
     $('endText').innerHTML = (won
-      ? 'From one archaeon to a body of many cells, across 3 billion years. Every merge was something you understood.'
+      ? 'From star dust to an archaeon to you, across 13.8 billion years. Every merge was something you understood.'
       : 'Life has bounced back from worse. Try again, and the questions you missed will come back.') +
-      `<br><b>${this.correct} of ${this.answered} questions right (${acc}%)</b> · ${this.merged.size} of 4 merges · ${this.kills} threats cleared · ${this.bounces} bounce back${this.bounces === 1 ? '' : 's'}`;
+      `<br><b>${this.correct} of ${this.answered} questions right (${acc}%)</b> · ${this.merged.size} of ${Object.keys(GATES).length} merges · ${this.kills} threats cleared · ${this.bounces} bounce back${this.bounces === 1 ? '' : 's'}`;
     const rows = Object.entries(this.results).map(([t, r]) => {
       const ok = r.right > r.wrong;
       return `<li>${ok ? '✓' : '✗'} <b>${TOPIC_NAMES[t] || t}</b>: ${r.right} right${r.wrong ? `, ${r.wrong} missed` : ''}</li>`;

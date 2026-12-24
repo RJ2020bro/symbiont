@@ -11,3 +11,13 @@ These back the facts in the game's questions and cards. The game compresses time
 - **CRISPR:** Barrangou, R. et al. (2007). CRISPR provides acquired resistance against viruses in prokaryotes. *Science* 315, 1709–1712.
 - **Flagellar motor:** Berg, H. C. (2003). The rotary motor of bacterial flagella. *Annual Review of Biochemistry* 72, 19–54.
 - **Lysozyme:** Fleming, A. (1922). On a remarkable bacteriolytic element found in tissues and secretions. *Proceedings of the Royal Society B* 93, 306–317.
+- **Age of the universe:** Planck Collaboration (2020). Planck 2018 results VI: Cosmological parameters. *Astronomy & Astrophysics* 641, A6.
+- **Elements made in stars:** Burbidge, E. M., Burbidge, G. R., Fowler, W. A. & Hoyle, F. (1957). Synthesis of the elements in stars. *Reviews of Modern Physics* 29, 547–650.
+- **Age of the Earth:** Dalrymple, G. B. (2001). The age of the Earth in the twentieth century: a problem (mostly) solved. *Geological Society, London, Special Publications* 190, 205–221.
+- **Early stromatolites:** Allwood, A. C. et al. (2006). Stromatolite reef from the Early Archaean era of Australia. *Nature* 441, 714–718.
+- **Fungi in the first land plants:** Remy, W., Taylor, T. N., Hass, H. & Kerp, H. (1994). Four hundred-million-year-old vesicular arbuscular mycorrhizae. *PNAS* 91, 11841–11843.
+- **Tiktaalik:** Daeschler, E. B., Shubin, N. H. & Jenkins, F. A. (2006). A Devonian tetrapod-like fish and the evolution of the tetrapod body plan. *Nature* 440, 757–763.
+- **Birds are dinosaurs:** Brusatte, S. L., O'Connor, J. K. & Jarvis, E. D. (2015). The origin and diversification of birds. *Current Biology* 25, R888–R898.
+- **Feathered Velociraptor:** Turner, A. H., Makovicky, P. J. & Norell, M. A. (2007). Feather quill knobs in the dinosaur Velociraptor. *Science* 317, 1721.
+- **The Chicxulub impact:** Alvarez, L. W. et al. (1980). Extraterrestrial cause for the Cretaceous–Tertiary extinction. *Science* 208, 1095–1108. Schulte, P. et al. (2010). The Chicxulub asteroid impact and mass extinction at the Cretaceous-Paleogene boundary. *Science* 327, 1214–1218.
+- **Bacteria in the human body:** Sender, R., Fuchs, S. & Milo, R. (2016). Revised estimates for the number of human and bacteria cells in the body. *PLoS Biology* 14, e1002533.
