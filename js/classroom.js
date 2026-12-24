@@ -20,8 +20,8 @@ const classroom = {
       const g = game, row = { when: new Date().toLocaleString(), pre: this.pre, post: n, merges: g.merged.size, won: !!g.won };
       const all = this.load(); all.push(row); try { localStorage.setItem(CLASS_KEY, JSON.stringify(all)); } catch (e) {}
       const gain = all.reduce((s, r) => s + r.post - r.pre, 0) / all.length;
-      $('classResult').innerHTML = `<b>Before: ${row.pre} of 5 · After: ${row.post} of 5</b> (${row.post - row.pre >= 0 ? '+' : ''}${row.post - row.pre})<br>` +
-        `<span class="small">${all.length} classroom run${all.length === 1 ? '' : 's'} saved on this device, average change ${gain >= 0 ? '+' : ''}${gain.toFixed(1)} of 5.</span>`;
+      $('classResult').innerHTML = `<b>${T('Before: {0} of 5 · After: {1} of 5', row.pre, row.post)}</b> (${row.post - row.pre >= 0 ? '+' : ''}${row.post - row.pre})<br>` +
+        `<span class="small">${T('{0} classroom runs saved on this device, average change {1} of 5.', all.length, (gain >= 0 ? '+' : '') + gain.toFixed(1))}</span>`;
       $('classBox').classList.remove('hidden'); $('endUI').classList.remove('hidden'); $('copyBtn').focus();
       this.active = false;
     });
@@ -38,7 +38,7 @@ function runTest(qs, label, done) {
   $('quizWhy').classList.add('hidden'); $('quizNext').classList.add('hidden');
   const ask = () => {
     const q = qs[i], order = shuffle([0, 1, 2]), box = $('quizOpts');
-    $('quizTag').textContent = `${label} · ${i + 1} of ${qs.length}`;
+    $('quizTag').textContent = `${T(label)} · ${T('{0} of {1}', i + 1, qs.length)}`;
     $('quizQ').textContent = q.q; box.innerHTML = '';
     order.forEach((oi, k) => {
       const b = document.createElement('button');
@@ -60,7 +60,7 @@ $('classBtn').onclick = () => classroom.start();
 $('postBtn').onclick = () => classroom.post();
 $('copyBtn').onclick = () => {
   const text = classroom.csv();
-  const done = () => { $('copyBtn').textContent = 'Copied'; setTimeout(() => { $('copyBtn').textContent = 'Copy all results'; }, 1500); };
+  const done = () => { $('copyBtn').textContent = T('Copied'); setTimeout(() => { $('copyBtn').textContent = T('Copy all results'); }, 1500); };
   try { navigator.clipboard.writeText(text).then(done, () => { $('classCsv').value = text; $('classCsv').classList.remove('hidden'); }); }
   catch (e) { $('classCsv').value = text; $('classCsv').classList.remove('hidden'); }
 };

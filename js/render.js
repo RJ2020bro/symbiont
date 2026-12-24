@@ -155,14 +155,14 @@ Object.assign(Game.prototype, {
     const bar = (y, h, frac, col) => { cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(hx, y, bw, h); cx.fillStyle = col; cx.fillRect(hx, y, bw * clamp(frac, 0, 1), h); };
     bar(hy, 16, p.hp / p.maxHp, '#ff6b6b');
     cx.fillStyle = '#fff'; cx.font = `600 13px ${SANS}`; cx.textAlign = 'left';
-    cx.fillText(`Health ${Math.max(0, Math.ceil(p.hp))}/${p.maxHp}`, hx + 6, hy + 12);
+    cx.fillText(`${T('Health')} ${Math.max(0, Math.ceil(p.hp))}/${p.maxHp}`, hx + 6, hy + 12);
     bar(hy + 21, 12, p.mito ? p.atp / p.maxAtp : 0, p.atp >= 40 ? '#ffd98a' : '#8a7a4a');
-    cx.fillStyle = '#fff'; cx.font = `12px ${SANS}`; cx.fillText(p.mito ? 'ATP' : compact ? 'ATP: locked' : 'ATP (needs a mitochondrion)', hx + 6, hy + 31);
+    cx.fillStyle = '#fff'; cx.font = `12px ${SANS}`; cx.fillText(T(p.mito ? 'ATP' : compact ? 'ATP: locked' : 'ATP (needs a mitochondrion)'), hx + 6, hy + 31);
     bar(hy + 38, 6, this.xp / this.xpNeed, '#8fe3c4');
     cx.font = `13px ${SANS}`; cx.fillStyle = '#fff3c4';
-    const dash = p.dashT > 0 ? p.dashT.toFixed(1) + 's' : compact ? '✓' : 'ready';
-    cx.fillText(compact ? `Spores ${p.spores} · Dash ${dash} · ${this.correct}/${this.answered} right`
-      : `Spores ${p.spores}   Dash ${dash}   Knowledge ${this.correct}/${this.answered}`, hx, hy + 62);
+    const dash = p.dashT > 0 ? p.dashT.toFixed(1) + 's' : compact ? '✓' : T('ready');
+    cx.fillText(compact ? `${T('Spores')} ${p.spores} · ${T('Dash')} ${dash} · ${this.correct}/${this.answered} ${T('right')}`
+      : `${T('Spores')} ${p.spores}   ${T('Dash')} ${dash}   ${T('Knowledge')} ${this.correct}/${this.answered}`, hx, hy + 62);
 
     const rx = VW - 14;
     cx.textAlign = 'right';
@@ -171,11 +171,11 @@ Object.assign(Game.prototype, {
     cx.font = `${compact ? 12 : 14}px ${SANS}`; cx.fillStyle = '#ddd0c4'; cx.fillText(E.when, rx, hy + 31);
     const ew = compact ? VW - bw - 44 : 180;
     if (!E.boss) { cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(rx - ew, hy + 38, ew, 6); cx.fillStyle = '#f2b25c'; cx.fillRect(rx - ew, hy + 38, ew * Math.min(1, this.eraT / this.eraLen()), 6); }
-    const goal = E.gate ? (this.merged.has(E.gate) ? `Merged: ${GATES[E.gate].short} ✓` : `Goal: merge with ${GATES[E.gate].goal}`)
-      : E.boss ? `Goal: survive ${ENEMY_KINDS[E.boss].name}` : E.hazard === 'impact' ? 'Goal: dodge the falling debris' : 'Goal: swim through time';
+    const goal = E.gate ? (this.merged.has(E.gate) ? T('Merged: {0} ✓', GATES[E.gate].short) : T('Goal: merge with {0}', GATES[E.gate].goal))
+      : E.boss ? T('Goal: survive {0}', ENEMY_KINDS[E.boss].name) : T(E.hazard === 'impact' ? 'Goal: dodge the falling debris' : 'Goal: swim through time');
     cx.fillStyle = E.gate && this.merged.has(E.gate) ? '#8fe3c4' : '#ffd98a';
     if (compact) { cx.textAlign = 'left'; cx.fillText(goal, hx, hy + 82); }
-    else { cx.fillText(goal, rx, hy + 64); cx.fillStyle = '#c4f5e3'; cx.fillText(`Form: ${this.formName()}`, rx, hy + 84); }
+    else { cx.fillText(goal, rx, hy + 64); cx.fillStyle = '#c4f5e3'; cx.fillText(T('Form: {0}', this.formName()), rx, hy + 84); }
     cx.textAlign = 'left';
 
     const pointAt = (o, col) => {
@@ -220,7 +220,7 @@ Object.assign(Game.prototype, {
       cx.beginPath(); cx.arc(x, ly, i === this.era ? 8 : 5, 0, TAU); cx.fill();
       cx.strokeStyle = '#3d2c6b'; cx.lineWidth = 1; cx.stroke();
       cx.fillStyle = '#5e4c52'; cx.font = `${w < 480 ? 10 : 11}px system-ui,sans-serif`; cx.textAlign = 'center';
-      cx.fillText(e.when.replace(' years ago', '').replace('billion', 'bn').replace('million', 'm'), x, i % 2 ? ly - 12 : ly + 20);
+      cx.fillText(LANG === 'es' ? e.when.replace('hace ', '').replace(' millones de años', ' M').replace(' años', '') : e.when.replace(' years ago', '').replace('billion', 'bn').replace('million', 'm'), x, i % 2 ? ly - 12 : ly + 20);
     });
     cx.textAlign = 'left'; cx.globalAlpha = 1;
   }

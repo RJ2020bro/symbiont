@@ -4,7 +4,7 @@
 let state = 'title', game = null, last = performance.now();
 let best = null;
 try { best = JSON.parse(localStorage.getItem('symbiont_best2') || 'null'); } catch (e) {}
-function showBest() { $('best').textContent = best ? `${best.form}, ${best.acc}% of questions right` : 'none yet'; }
+function showBest() { $('best').textContent = best ? T('{0}, {1}% of questions right', best.form, best.acc) : T('none yet'); }
 showBest();
 
 class Game {
@@ -62,7 +62,7 @@ class Game {
     const a = rand(0, TAU), d = rand(380, 600);
     const mx = E.hazard === 'ice' ? WORLD.h * 0.3 + 80 : 120, my = E.hazard === 'ice' ? WORLD.h * 0.2 + 80 : 120;
     this.partner = { gate: E.gate, x: clamp(this.p.x + Math.cos(a) * d, mx, WORLD.w - mx), y: clamp(this.p.y + Math.sin(a) * d, my, WORLD.h - my), vx: 0, vy: 0, r: 15, wob: 0, flee: 0, mx, my };
-    toast(`<b>${GATES[E.gate].partner}</b> nearby. Touch it to try a merge.`, 3.5);
+    toast(T('<b>{0}</b> nearby. Touch it to try a merge.', GATES[E.gate].partner), 3.5);
   }
 
   spawnEnemy(kind, x, y) {
@@ -113,14 +113,14 @@ class Game {
     const g = this.partner.gate;
     const q = this.pickQuestion([g, ...(g === 'mito' ? ['goe'] : g === 'multi' ? ['ice'] : [])]);
     this.seenTopics.add(g);
-    showQuiz(q, `Merge: ${GATES[g].partner}`, ok => {
+    showQuiz(q, T('Merge: {0}', GATES[g].partner), ok => {
       if (ok) this.evolve(g);
       else if (this.partner) {
         // the partner swims off and comes back later with a new question
         this.partner.flee = 2.5;
         const a = Math.atan2(this.partner.y - this.p.y, this.partner.x - this.p.x);
         this.partner.vx = Math.cos(a) * 420; this.partner.vy = Math.sin(a) * 420;
-        toast('The merge failed and the microbe swam off. It will come back with a new question.', 4);
+        toast(T('The merge failed and the microbe swam off. It will come back with a new question.'), 4);
       }
     });
   }
@@ -133,7 +133,7 @@ class Game {
     this.fx.push({ ring: true, x: this.p.x, y: this.p.y, r: 10, R: 220, life: 0.7, max: 0.7, c: G.color });
     for (let i = 0; i < 30; i++) this.fx.push({ x: this.p.x, y: this.p.y, vx: rand(-220, 220), vy: rand(-220, 220), life: 0.8, max: 0.8, c: G.color, r: rand(2, 5) });
     this.p.hp = Math.min(this.p.maxHp, this.p.hp + 3); this.p.inv = 1.5;
-    toast(`<b>You evolved: ${G.form}.</b><br>${G.gain}`, 6);
+    toast(`<b>${T('You evolved: {0}.', G.form)}</b><br>${G.gain}`, 6);
   }
 
   dash() {
@@ -151,8 +151,8 @@ class Game {
   pulse() {
     const p = this.p;
     if (p.sporeT > 0) return;
-    if (!p.mito) { toast('A pulse needs lots of ATP. You need a mitochondrion first.', 2); return; }
-    if (p.atp < 40) { toast('Not enough ATP yet. It refills over time.', 1.5); return; }
+    if (!p.mito) { toast(T('A pulse needs lots of ATP. You need a mitochondrion first.'), 2); return; }
+    if (p.atp < 40) { toast(T('Not enough ATP yet. It refills over time.'), 1.5); return; }
     p.atp -= 40; sfx.pulse(); this.cam.shake = 6;
     this.fx.push({ ring: true, x: p.x, y: p.y, r: p.r, R: p.pulseR, life: 0.35, max: 0.35, c: '#ffd98a' });
     for (const e of this.enemies) {
@@ -193,7 +193,7 @@ class Game {
     if (p.hp <= 0) {
       if (p.spores > 0) {
         p.spores--; p.sporeT = 3; p.hp = 0; this.bounces++; sfx.spore();
-        toast('<b>You formed a spore.</b> You will bounce back in 3 seconds.', 3);
+        toast(T('<b>You formed a spore.</b> You will bounce back in 3 seconds.'), 3);
         for (const e of this.enemies) { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (d < 400 && !e.isBoss) { e.vx += (e.x - p.x) / d * 500; e.vy += (e.y - p.y) / d * 500; } }
       } else this.end(false);
     }
@@ -206,7 +206,7 @@ class Game {
       e.dead = true; this.kills++; sfx.kill();
       for (let i = 0; i < 12; i++) this.fx.push({ x: e.x, y: e.y, vx: rand(-140, 140), vy: rand(-140, 140), life: 0.5, max: 0.5, c: ENEMY_KINDS[e.kind].color, r: rand(2, 5) });
       for (let i = 0; i < ENEMY_KINDS[e.kind].xp; i++) this.orbs.push({ x: e.x + rand(-10, 10), y: e.y + rand(-10, 10), t: 0 });
-      if (e.isBoss) { achieve(e.kind === 'rex' ? 'ACH_TYRANNOSAURUS' : 'ACH_ANOMALOCARIS'); this.bossDead = true; this.cam.shake = 20; this.nextT = 1.6; toast(`<b>${ENEMY_KINDS[e.kind].name} is down.</b> Time moves on.`, 2.5); }
+      if (e.isBoss) { achieve(e.kind === 'rex' ? 'ACH_TYRANNOSAURUS' : 'ACH_ANOMALOCARIS'); this.bossDead = true; this.cam.shake = 20; this.nextT = 1.6; toast(T('<b>{0} is down.</b> Time moves on.', ENEMY_KINDS[e.kind].name), 2.5); }
     } else sfx.hit();
   }
 
@@ -221,7 +221,7 @@ class Game {
     };
     // every other level, a memory check first: a right answer heals and adds adaptation
     const q = this.level % 2 === 1 ? this.recallQuestion() : null;
-    if (q) showQuiz(q, 'Memory check', ok => { if (ok) this.p.hp = Math.min(this.p.maxHp, this.p.hp + 2); offer(ok); });
+    if (q) showQuiz(q, T('Memory check'), ok => { if (ok) this.p.hp = Math.min(this.p.maxHp, this.p.hp + 2); offer(ok); });
     else offer(false);
   }
 
@@ -242,7 +242,7 @@ class Game {
       this.leaving = true;
       const q = E.check ? this.pickQuestion([E.check]) : null;
       if (q) this.seenTopics.add(E.check);
-      showQuiz(q, 'Before you move on', ok => { if (ok) { this.p.hp = Math.min(this.p.maxHp, this.p.hp + 2); this.p.adapt++; } this.startEra(this.era + 1); });
+      showQuiz(q, T('Before you move on'), ok => { if (ok) { this.p.hp = Math.min(this.p.maxHp, this.p.hp + 2); this.p.adapt++; } this.startEra(this.era + 1); });
       return;
     }
     if (E.calm) this.cosmicFacts();
@@ -250,14 +250,14 @@ class Game {
     // leave the era only after its merge
     if (E.gate && this.eraT >= this.eraLen()) {
       if (this.merged.has(E.gate)) { if (E.final) { this.end(true); return; } this.startEra(this.era + 1); return; }
-      if (!this.nagged) { this.nagged = true; toast(`To leave this era, merge with <b>${GATES[E.gate].goal}</b>.`, 4); }
+      if (!this.nagged) { this.nagged = true; toast(T('To leave this era, merge with <b>{0}</b>.', GATES[E.gate].goal), 4); }
     }
     if (E.gate && !this.merged.has(E.gate) && !this.partner) { this.partnerT -= dt; if (this.partnerT <= 0) { this.spawnPartner(); this.partnerT = 7; } }
 
     // ---- player
     if (p.sporeT > 0) {
       p.sporeT -= dt; p.vx *= 0.9; p.vy *= 0.9;
-      if (p.sporeT <= 0) { p.hp = Math.ceil(p.maxHp * 0.6); p.inv = 1.5; sfx.right(); toast('<b>You bounced back.</b>', 2); }
+      if (p.sporeT <= 0) { p.hp = Math.ceil(p.maxHp * 0.6); p.inv = 1.5; sfx.right(); toast(T('<b>You bounced back.</b>'), 2); }
     } else {
       const { mx, my } = this.moveDir();
       const ml = Math.hypot(mx, my);
@@ -431,7 +431,7 @@ class Game {
     const dir = Math.random() < 0.5 ? 1 : -1;
     this.wave = { x: dir > 0 ? -200 : WORLD.w + 200, dir, speed: 270, warn: 3.5 };
     sfx.warn();
-    toast(this.p.mito ? '<b>Oxygen wave!</b> Your mitochondrion can use it. Ride it for ATP.' : '<b>Oxygen wave coming!</b> Hide in the dark mud.', 3.5);
+    toast(T(this.p.mito ? '<b>Oxygen wave!</b> Your mitochondrion can use it. Ride it for ATP.' : '<b>Oxygen wave coming!</b> Hide in the dark mud.'), 3.5);
     this.seenTopics.add('goe');
   }
   updateWave(dt) {
@@ -449,7 +449,7 @@ class Game {
 
   updateBoss(e, dt) {
     const p = this.p;
-    if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; this.cam.shake = 14; toast(`<b>${ENEMY_KINDS[e.kind].name} is furious.</b> Its charges come faster.`, 3); }
+    if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; this.cam.shake = 14; toast(T('<b>{0} is furious.</b> Its charges come faster.', ENEMY_KINDS[e.kind].name), 3); }
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
     if (e.mode === 'swim') {
       e.face = Math.atan2(dy, dx);
@@ -476,7 +476,7 @@ class Game {
       [10, 'Earth forms from that dust 4.54 billion years ago. Oceans settle within a few hundred million years.'],
       [13.5, 'By 3.7 billion years ago, the oceans hold the first cells. One of them is you.'],
     ];
-    for (const [t, msg] of beats) if (this.eraT >= t && this.cosmicT < t) toast(msg, 4.5);
+    for (const [t, msg] of beats) if (this.eraT >= t && this.cosmicT < t) toast(T(msg), 4.5);
     this.cosmicT = this.eraT;
   }
 
@@ -513,24 +513,24 @@ class Game {
     state = 'end'; hideTouch(); this.won = won; stopAmbience();
     if (won) { achieve('ACH_TODAY'); if (this.answered && this.correct === this.answered) achieve('ACH_PERFECT_RUN'); if (!this.bounces) achieve('ACH_NO_SPORES'); }
     const acc = this.answered ? Math.round(this.correct / this.answered * 100) : 0;
-    const form = won ? 'Human, today' : this.formName();
+    const form = won ? T('Human, today') : this.formName();
     if (!best || (won && !best.won) || (won === !!best.won && (this.merged.size > (best.merges || 0) || (this.merged.size === best.merges && acc > best.acc)))) {
       best = { form, acc, won, merges: this.merged.size };
       try { localStorage.setItem('symbiont_best2', JSON.stringify(best)); } catch (e) {}
       showBest();
     }
-    $('endTitle').textContent = won ? 'You made it to today' : `Your line ended in ${ERAS[this.era].name.replace(/^The /, 'the ')}`;
+    $('endTitle').textContent = won ? T('You made it to today') : T('Your line ended in {0}', LANG === 'es' ? ERAS[this.era].name.toLowerCase() : ERAS[this.era].name.replace(/^The /, 'the '));
     $('endForms').innerHTML = formsHTML(this.merged);
     $('endText').innerHTML = (won
-      ? 'From star dust to an archaeon to you, across 13.8 billion years. Every merge was something you understood.'
-      : 'Life has bounced back from worse. Try again, and the questions you missed will come back.') +
-      `<br><b>${this.correct} of ${this.answered} questions right (${acc}%)</b> · ${this.merged.size} of ${Object.keys(GATES).length} merges · ${this.kills} threats cleared · ${this.bounces} bounce back${this.bounces === 1 ? '' : 's'}`;
+      ? T('From star dust to an archaeon to you, across 13.8 billion years. Every merge was something you understood.')
+      : T('Life has bounced back from worse. Try again, and the questions you missed will come back.')) +
+      `<br><b>${T('{0} of {1} questions right ({2}%)', this.correct, this.answered, acc)}</b> · ${T('{0} of {1} merges', this.merged.size, Object.keys(GATES).length)} · ${T('{0} threats cleared', this.kills)} · ${this.bounces === 1 ? T('1 bounce back') : T('{0} bounce backs', this.bounces)}`;
     const rows = Object.entries(this.results).map(([t, r]) => {
       const ok = r.right > r.wrong;
-      return `<li>${ok ? '✓' : '✗'} <b>${TOPIC_NAMES[t] || t}</b>: ${r.right} right${r.wrong ? `, ${r.wrong} missed` : ''}</li>`;
+      return `<li>${ok ? '✓' : '✗'} <b>${TOPIC_NAMES[t] || t}</b>: ${r.right} ${T('right')}${r.wrong ? `, ${r.wrong} ${T('missed')}` : ''}</li>`;
     });
-    const review = this.retry.slice(0, 4).map(q => `<li>To review: ${q.q} <i>${q.a[q.c]}.</i> ${q.why}</li>`);
-    $('endNotes').innerHTML = rows.concat(review).join('') || '<li>No questions answered this run.</li>';
+    const review = this.retry.slice(0, 4).map(q => `<li>${T('To review:')} ${q.q} <i>${q.a[q.c]}.</i> ${q.why}</li>`);
+    $('endNotes').innerHTML = rows.concat(review).join('') || `<li>${T('No questions answered this run.')}</li>`;
     $('endUI').classList.remove('hidden');
     $('againBtn').focus();
     if (classroom.active) classroom.offerPost();

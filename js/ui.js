@@ -79,7 +79,7 @@ function padPoll(t) {
   }
   if (pad.on) requestAnimationFrame(padPoll);
 }
-addEventListener('gamepadconnected', () => { if (!pad.on) { pad.on = true; requestAnimationFrame(padPoll); toast('Controller connected. Stick moves, A dashes, X pulses, Start pauses.', 4); } });
+addEventListener('gamepadconnected', () => { if (!pad.on) { pad.on = true; requestAnimationFrame(padPoll); toast(T('Controller connected. Stick moves, A dashes, X pulses, Start pauses.'), 4); } });
 addEventListener('gamepaddisconnected', () => { if (!navigator.getGamepads || ![...navigator.getGamepads()].some(Boolean)) pad.on = false; });
 function showTouch() { if (state === 'play') { $('bDash').classList.remove('hidden'); $('bPulse').classList.remove('hidden'); $('bPause').classList.remove('hidden'); } }
 function hideTouch() { $('bDash').classList.add('hidden'); $('bPulse').classList.add('hidden'); $('bPause').classList.add('hidden'); }
@@ -108,7 +108,7 @@ function showQuiz(q, tag, done) {
       if (!ok) b.classList.add('wrong');
       ok ? sfx.right() : sfx.wrong();
       game.record(q, ok);
-      $('quizWhy').innerHTML = `<b>${ok ? 'Right!' : 'Not quite.'}</b> ${q.why}${ok ? '' : ' <i>This one will come back later.</i>'}`;
+      $('quizWhy').innerHTML = `<b>${T(ok ? 'Right!' : 'Not quite.')}</b> ${q.why}${ok ? '' : ` <i>${T('This one will come back later.')}</i>`}`;
       $('quizWhy').classList.remove('hidden');
       const nb = $('quizNext'); nb.classList.remove('hidden'); nb.focus();
       nb.onclick = () => { $('quizUI').classList.add('hidden'); resumePlay(); done(ok); };
@@ -122,7 +122,7 @@ function showQuiz(q, tag, done) {
 function showCards(list, bonus) {
   if (!list.length) { resumePlay(); return; }
   state = 'card'; hideTouch(); toastT = 0; $('toast').style.opacity = 0;
-  $('cardTitle').textContent = bonus ? 'Good memory! +2 health. Pick a trait' : 'Mutation! Pick a trait';
+  $('cardTitle').textContent = T(bonus ? 'Good memory! +2 health. Pick a trait' : 'Mutation! Pick a trait');
   const box = $('cards'); box.innerHTML = '';
   list.forEach((u, i) => {
     const d = document.createElement('div');
@@ -142,7 +142,7 @@ function setPause(on) {
   if (on && state === 'play') {
     state = 'pause'; hideTouch();
     $('pauseForms').innerHTML = formsHTML(game.merged);
-    $('pauseStats').textContent = `${ERAS[game.era].name}. Questions right: ${game.correct} of ${game.answered}.`;
+    $('pauseStats').textContent = `${ERAS[game.era].name}. ${T('Questions right: {0} of {1}.', game.correct, game.answered)}`;
     $('pauseUI').classList.remove('hidden'); $('resumeBtn').focus();
   } else if (!on && state === 'pause') { $('pauseUI').classList.add('hidden'); resumePlay(); }
 }
@@ -151,9 +151,9 @@ function coach(g) {
   let done = false; try { done = !!localStorage.getItem('symbiont_tut'); } catch (e) {}
   if (done) return;
   const tips = [
-    [6.5, isTouch ? '<b>Swim:</b> hold and drag on the left of the screen.' : '<b>Swim:</b> WASD or the arrow keys.'],
-    [13, 'Your cell fires enzymes by itself. <b>Dodge</b> the bigger cells; DASH gives a burst of speed.'],
-    [20, 'Find the <b>glowing microbe</b> and swim into it. Answer its question right and you merge with it.']];
+    [6.5, T(isTouch ? '<b>Swim:</b> hold and drag on the left of the screen.' : '<b>Swim:</b> WASD or the arrow keys.')],
+    [13, T('Your cell fires enzymes by itself. <b>Dodge</b> the bigger cells; DASH gives a burst of speed.')],
+    [20, T('Find the <b>glowing microbe</b> and swim into it. Answer its question right and you merge with it.')]];
   let i = 0;
   const tick = () => {
     if (game !== g) return;
@@ -184,6 +184,8 @@ function openSettings(from) {
 $('setBtn').onclick = () => openSettings('titleUI');
 $('pSetBtn').onclick = () => openSettings('pauseUI');
 $('setDone').onclick = () => { $('setUI').classList.add('hidden'); $(setFrom || 'titleUI').classList.remove('hidden'); };
+$('sLang').value = LANG;
+$('sLang').onchange = () => { PREFS.lang = $('sLang').value; savePrefs(); location.reload(); };
 $('sVol').oninput = () => { PREFS.vol = +$('sVol').value; savePrefs(); if (game && state !== 'end') setAmbience(game.era); };
 $('sVol').onchange = () => sfx.pick();
 $('sRm').onchange = () => { PREFS.rm = $('sRm').checked; REDUCED_MOTION = PREFS.rm; savePrefs(); };
@@ -193,7 +195,7 @@ $('againBtn').onclick = () => startGame();
 $('howBtn').onclick = () => { $('titleUI').classList.add('hidden'); $('scienceUI').classList.remove('hidden'); };
 $('sciBack').onclick = () => { $('scienceUI').classList.add('hidden'); $('titleUI').classList.remove('hidden'); };
 $('resumeBtn').onclick = () => setPause(false);
-$('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = 'Sound: ' + (muted ? 'off' : 'on'); if (muted) stopAmbience(); else if (game && state !== 'end') setAmbience(game.era); };
+$('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = T(muted ? 'Sound: off' : 'Sound: on'); if (muted) stopAmbience(); else if (game && state !== 'end') setAmbience(game.era); };
 $('quitBtn').onclick = () => { state = 'title'; game = null; stopAmbience(); $('pauseUI').classList.add('hidden'); $('titleUI').classList.remove('hidden'); hideTouch(); };
 
 // title background: drifting partners from every era
