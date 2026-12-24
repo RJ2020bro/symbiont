@@ -44,6 +44,11 @@
   .touchbtn{position:fixed;bottom:28px;width:78px;height:78px;border-radius:50%;background:rgba(243,236,224,.14);border:2px solid #f3ece0;color:#f3ece0;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px;pointer-events:auto}
   /* phones and tablets see touch controls, never keyboard keys */
   .keys-touch{display:none}@media (hover:none) and (pointer:coarse){.keys-kb{display:none}.keys-touch{display:grid}}
+  .ui .panel{zoom:var(--tz,1)}
+  .setg{display:grid;gap:14px;text-align:left;margin:14px 0}.setg label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .setg input{accent-color:var(--ink)}.setg input[type=checkbox]{width:22px;height:22px}.setg input[type=range]{width:min(50vw,200px)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.seg button{margin:0;padding:8px 4px;font-size:15px}.seg button.on{background:var(--ink);color:var(--paper)}
+  #bPause{top:calc(66px + env(safe-area-inset-top,0px));bottom:auto;right:12px;width:44px;height:44px;font-size:14px;letter-spacing:2px}
   #bDash{right:118px}#bPulse{right:24px;bottom:110px}
   .small{font-size:13px;color:var(--dim)}
   a{color:var(--hema)}
@@ -106,6 +111,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     <button id="startBtn">Start</button>
     <button class="alt" id="howBtn">The science</button>
     <button class="alt" id="classBtn">Classroom mode</button>
+    <button class="alt" id="setBtn">Settings</button>
     <p class="small">Classroom mode adds a 5-question quiz before and after, to see what players learned. Best run: <span id="best">none yet</span> · <a href="privacy.html" style="color:inherit">Privacy</a></p>
   </div>
 </div>
@@ -152,7 +158,23 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     <button id="resumeBtn">Resume</button>
     <button class="alt" id="muteBtn">Sound: on</button>
     <label class="speed">Game speed <input type="range" id="speedSel" min="50" max="100" step="10" value="100" aria-label="Game speed"> <span id="speedV">100%</span></label>
+    <button class="alt" id="pSetBtn">Settings</button>
     <button class="alt" id="quitBtn">Quit to title</button>
+  </div>
+</div>
+
+<div class="ui hidden" id="setUI">
+  <div class="panel">
+    <h2>Settings</h2>
+    <div class="setg">
+      <label>Volume <input type="range" id="sVol" min="0" max="1" step="0.05" aria-label="Volume"></label>
+      <label>Reduce motion <input type="checkbox" id="sRm"></label>
+      <div>Text size
+        <div class="seg" id="sTz"><button class="alt" data-v="1">Normal</button><button class="alt" data-v="1.15">Large</button><button class="alt" data-v="1.3">Larger</button></div>
+      </div>
+    </div>
+    <p class="small">Game speed is in the pause menu. Settings are saved on this device only.</p>
+    <button id="setDone">Done</button>
   </div>
 </div>
 
@@ -175,6 +197,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 </div>
 
 <div id="toast" style="opacity:0"></div>
+<div class="touchbtn hidden" id="bPause" aria-label="Pause">II</div>
 <div class="touchbtn hidden" id="bDash">DASH</div>
 <div class="touchbtn hidden" id="bPulse">PULSE</div>
 

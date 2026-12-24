@@ -3,7 +3,8 @@
 // ---------- audio ----------
 let actx = null, muted = false;
 function beep(freq, dur, type = 'sine', vol = 0.08, slide = 0) {
-  if (muted) return;
+  if (muted || !PREFS.vol) return;
+  vol *= PREFS.vol;
   try {
     if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
     const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();

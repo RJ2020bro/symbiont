@@ -32,8 +32,8 @@ const endTouch = e => { for (const t of e.changedTouches) if (t.identifier === t
 cv.addEventListener('touchend', endTouch); cv.addEventListener('touchcancel', endTouch);
 $('bDash').addEventListener('touchstart', e => { e.preventDefault(); if (state === 'play') game.dash(); }, { passive: false });
 $('bPulse').addEventListener('touchstart', e => { e.preventDefault(); if (state === 'play') game.pulse(); }, { passive: false });
-function showTouch() { if (state === 'play') { $('bDash').classList.remove('hidden'); $('bPulse').classList.remove('hidden'); } }
-function hideTouch() { $('bDash').classList.add('hidden'); $('bPulse').classList.add('hidden'); }
+function showTouch() { if (state === 'play') { $('bDash').classList.remove('hidden'); $('bPulse').classList.remove('hidden'); $('bPause').classList.remove('hidden'); } }
+function hideTouch() { $('bDash').classList.add('hidden'); $('bPulse').classList.add('hidden'); $('bPause').classList.add('hidden'); }
 
 let toastT = 0;
 function toast(html, secs = 4) { const el = $('toast'); el.innerHTML = html; el.style.opacity = 1; toastT = secs; }
@@ -97,13 +97,49 @@ function setPause(on) {
     $('pauseUI').classList.remove('hidden'); $('resumeBtn').focus();
   } else if (!on && state === 'pause') { $('pauseUI').classList.add('hidden'); resumePlay(); }
 }
+// First-run coaching (plan step 33): three tips in era 1, about 40 seconds, once per device.
+function coach(g) {
+  let done = false; try { done = !!localStorage.getItem('symbiont_tut'); } catch (e) {}
+  if (done) return;
+  const tips = [
+    [6.5, isTouch ? '<b>Swim:</b> hold and drag on the left of the screen.' : '<b>Swim:</b> WASD or the arrow keys.'],
+    [13, 'Your cell fires enzymes by itself. <b>Dodge</b> the bigger cells; DASH gives a burst of speed.'],
+    [20, 'Find the <b>glowing microbe</b> and swim into it. Answer its question right and you merge with it.']];
+  let i = 0;
+  const tick = () => {
+    if (game !== g) return;
+    if (state === 'play' && i < tips.length && g.t >= tips[i][0]) { toast(tips[i][1], 5.5); i++; }
+    if (i >= tips.length) { try { localStorage.setItem('symbiont_tut', '1'); } catch (e) {} return; }
+    setTimeout(tick, 400);
+  };
+  tick();
+}
 function startGame(keepClassroom) {
   if (keepClassroom !== true && typeof classroom !== 'undefined') classroom.active = false;
   ['titleUI', 'endUI', 'pauseUI', 'cardUI', 'scienceUI', 'quizUI', 'postBtn', 'classBox', 'classCsv'].forEach(id => $(id).classList.add('hidden'));
   game = new Game(); resumePlay();
+  coach(game);
   try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
 }
 $('startBtn').onclick = () => startGame();
+$('bPause').addEventListener('touchstart', e => { e.preventDefault(); if (state === 'play') setPause(true); }, { passive: false });
+$('bPause').addEventListener('click', () => { if (state === 'play') setPause(true); });
+// Settings panel (plan step 34), opened from the title or the pause menu
+let setFrom = null;
+function openSettings(from) {
+  setFrom = from; $(from).classList.add('hidden'); $('setUI').classList.remove('hidden');
+  $('sVol').value = PREFS.vol; $('sRm').checked = PREFS.rm;
+  document.querySelectorAll('#sTz button').forEach(b => b.classList.toggle('on', +b.dataset.v === PREFS.tz));
+  $('setDone').focus();
+}
+$('setBtn').onclick = () => openSettings('titleUI');
+$('pSetBtn').onclick = () => openSettings('pauseUI');
+$('setDone').onclick = () => { $('setUI').classList.add('hidden'); $(setFrom || 'titleUI').classList.remove('hidden'); };
+$('sVol').oninput = () => { PREFS.vol = +$('sVol').value; savePrefs(); };
+$('sVol').onchange = () => sfx.pick();
+$('sRm').onchange = () => { PREFS.rm = $('sRm').checked; REDUCED_MOTION = PREFS.rm; savePrefs(); };
+document.querySelectorAll('#sTz button').forEach(b => b.onclick = () => { PREFS.tz = +b.dataset.v; savePrefs(); document.querySelectorAll('#sTz button').forEach(x => x.classList.toggle('on', x === b)); });
+savePrefs();
 $('againBtn').onclick = () => startGame();
 $('howBtn').onclick = () => { $('titleUI').classList.add('hidden'); $('scienceUI').classList.remove('hidden'); };
 $('sciBack').onclick = () => { $('scienceUI').classList.add('hidden'); $('titleUI').classList.remove('hidden'); };

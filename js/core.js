@@ -22,5 +22,9 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 const TAU = Math.PI * 2;
 const WORLD = { w: 2400, h: 1600 };
 const ERA_LEN = 60;
-const REDUCED_MOTION = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+// Player settings (plan step 34). Saved on the device only.
+const PREFS = Object.assign({ vol: 1, rm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), tz: 1 },
+  (() => { try { return JSON.parse(localStorage.getItem('symbiont_prefs') || '{}'); } catch (e) { return {}; } })());
+function savePrefs() { try { localStorage.setItem('symbiont_prefs', JSON.stringify(PREFS)); } catch (e) {} document.documentElement.style.setProperty('--tz', PREFS.tz); }
+let REDUCED_MOTION = PREFS.rm;
 
