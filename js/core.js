@@ -27,4 +27,12 @@ const PREFS = Object.assign({ vol: 1, rm: !!(window.matchMedia && matchMedia('(p
   (() => { try { return JSON.parse(localStorage.getItem('symbiont_prefs') || '{}'); } catch (e) { return {}; } })());
 function savePrefs() { try { localStorage.setItem('symbiont_prefs', JSON.stringify(PREFS)); } catch (e) {} document.documentElement.style.setProperty('--tz', PREFS.tz); }
 let REDUCED_MOTION = PREFS.rm;
+// Steam achievements on the desktop build; remembered locally so each fires once. No-op on web and phones.
+function achieve(id) {
+  try {
+    const got = JSON.parse(localStorage.getItem('symbiont_ach') || '{}');
+    if (got[id]) return; got[id] = 1; localStorage.setItem('symbiont_ach', JSON.stringify(got));
+    if (window.symbiontDesktop) window.symbiontDesktop.steam.unlock(id);
+  } catch (e) {}
+}
 

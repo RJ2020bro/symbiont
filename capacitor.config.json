@@ -1,0 +1,8 @@
+{
+  "appId": "com.rj2020bro.symbiont",
+  "appName": "Symbiont",
+  "webDir": "www",
+  "backgroundColor": "#18100a",
+  "ios": { "contentInset": "never", "scrollEnabled": false },
+  "android": { "allowMixedContent": false }
+}

@@ -129,6 +129,7 @@ class Game {
     const G = GATES[g];
     this.merged.add(g); G.apply(this.p, this); this.partner = null;
     sfx.evolve(); this.cam.shake = 10; buzz(60);
+    achieve('ACH_FIRST_MERGE'); if (g === 'mito') achieve('ACH_MITOCHONDRION');
     this.fx.push({ ring: true, x: this.p.x, y: this.p.y, r: 10, R: 220, life: 0.7, max: 0.7, c: G.color });
     for (let i = 0; i < 30; i++) this.fx.push({ x: this.p.x, y: this.p.y, vx: rand(-220, 220), vy: rand(-220, 220), life: 0.8, max: 0.8, c: G.color, r: rand(2, 5) });
     this.p.hp = Math.min(this.p.maxHp, this.p.hp + 3); this.p.inv = 1.5;
@@ -205,7 +206,7 @@ class Game {
       e.dead = true; this.kills++; sfx.kill();
       for (let i = 0; i < 12; i++) this.fx.push({ x: e.x, y: e.y, vx: rand(-140, 140), vy: rand(-140, 140), life: 0.5, max: 0.5, c: ENEMY_KINDS[e.kind].color, r: rand(2, 5) });
       for (let i = 0; i < ENEMY_KINDS[e.kind].xp; i++) this.orbs.push({ x: e.x + rand(-10, 10), y: e.y + rand(-10, 10), t: 0 });
-      if (e.isBoss) { this.bossDead = true; this.cam.shake = 20; this.nextT = 1.6; toast(`<b>${ENEMY_KINDS[e.kind].name} is down.</b> Time moves on.`, 2.5); }
+      if (e.isBoss) { achieve(e.kind === 'rex' ? 'ACH_TYRANNOSAURUS' : 'ACH_ANOMALOCARIS'); this.bossDead = true; this.cam.shake = 20; this.nextT = 1.6; toast(`<b>${ENEMY_KINDS[e.kind].name} is down.</b> Time moves on.`, 2.5); }
     } else sfx.hit();
   }
 
@@ -510,6 +511,7 @@ class Game {
   end(won) {
     if (state !== 'play') return;
     state = 'end'; hideTouch(); this.won = won; stopAmbience();
+    if (won) { achieve('ACH_TODAY'); if (this.answered && this.correct === this.answered) achieve('ACH_PERFECT_RUN'); if (!this.bounces) achieve('ACH_NO_SPORES'); }
     const acc = this.answered ? Math.round(this.correct / this.answered * 100) : 0;
     const form = won ? 'Human, today' : this.formName();
     if (!best || (won && !best.won) || (won === !!best.won && (this.merged.size > (best.merges || 0) || (this.merged.size === best.merges && acc > best.acc)))) {

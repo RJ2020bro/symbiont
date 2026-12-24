@@ -1,9 +1,49 @@
 {
   "name": "symbiont",
-  "version": "2.0.0",
+  "productName": "Symbiont",
+  "version": "2.6.0",
   "private": true,
   "license": "MIT",
+  "author": "RJ2020bro",
   "description": "Symbiont: Life Bounces Back, an evolution game where merges are unlocked by answers (Games for Change Student Challenge 2027)",
-  "scripts": { "test": "node --test tests/colors.test.js tests/game.test.js" },
-  "devDependencies": { "playwright": "^1.49.0" }
+  "main": "electron/main.cjs",
+  "scripts": {
+    "test": "node --test tests/colors.test.js tests/game.test.js",
+    "build": "node scripts/build-web.js",
+    "single": "node scripts/build-single.js",
+    "icons": "python3 scripts/make_icons.py",
+    "cap:assets": "npx capacitor-assets generate --iconBackgroundColor '#18100a' --splashBackgroundColor '#18100a'",
+    "cap:add": "npx cap add ios && npx cap add android",
+    "cap:sync": "npm run build && npx cap sync",
+    "ios": "npm run cap:sync && npx cap open ios",
+    "android": "npm run cap:sync && npx cap open android",
+    "desktop": "npm run build && electron .",
+    "dist:steam": "npm run build && electron-builder --dir --publish never"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/haptics": "^8.0.0",
+    "@capacitor/ios": "^8.6.2",
+    "@capacitor/android": "^8.6.2"
+  },
+  "optionalDependencies": { "steamworks.js": "^0.4.0" },
+  "devDependencies": {
+    "playwright": "^1.49.0",
+    "@capacitor/cli": "^8.6.2",
+    "@capacitor/assets": "^4.0.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.rj2020bro.symbiont",
+    "productName": "Symbiont",
+    "directories": { "output": "dist" },
+    "files": ["electron/**", "www/**", "package.json"],
+    "asarUnpack": ["node_modules/steamworks.js/**"],
+    "extraFiles": [{ "from": "steam/steam_appid.txt", "to": "steam_appid.txt" }],
+    "icon": "resources/icon.png",
+    "win": { "target": ["nsis", "dir"] },
+    "mac": { "target": ["dmg", "dir"], "category": "public.app-category.educational-games" },
+    "linux": { "target": ["AppImage", "dir"], "category": "Education;Game" }
+  }
 }
