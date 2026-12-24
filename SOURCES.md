@@ -21,3 +21,10 @@ These back the facts in the game's questions and cards. The game compresses time
 - **Feathered Velociraptor:** Turner, A. H., Makovicky, P. J. & Norell, M. A. (2007). Feather quill knobs in the dinosaur Velociraptor. *Science* 317, 1721.
 - **The Chicxulub impact:** Alvarez, L. W. et al. (1980). Extraterrestrial cause for the Cretaceous–Tertiary extinction. *Science* 208, 1095–1108. Schulte, P. et al. (2010). The Chicxulub asteroid impact and mass extinction at the Cretaceous-Paleogene boundary. *Science* 327, 1214–1218.
 - **Bacteria in the human body:** Sender, R., Fuchs, S. & Milo, R. (2016). Revised estimates for the number of human and bacteria cells in the body. *PLoS Biology* 14, e1002533.
+- **Banded iron formations:** Bekker, A. et al. (2010). Iron formation: the sedimentary product of a complex interplay among mantle, tectonic, oceanic, and biospheric processes. *Economic Geology* 105, 467–508.
+- **Ocean photosynthesis share:** Field, C. B., Behrenfeld, M. J., Randerson, J. T. & Falkowski, P. (1998). Primary production of the biosphere. *Science* 281, 237–240.
+- **Burgess Shale:** Conway Morris, S. (1998). *The Crucible of Creation: The Burgess Shale and the Rise of Animals.* Oxford University Press.
+- **Feathered dinosaurs:** Xu, X. et al. (2014). An integrative approach to understanding bird origins. *Science* 346, 1253293.
+- **Brooding dinosaurs:** Norell, M. A. et al. (1995). A nesting dinosaur. *Nature* 378, 774–776.
+- **Oldest Homo sapiens:** Hublin, J.-J. et al. (2017). New fossils from Jebel Irhoud, Morocco and the pan-African origin of Homo sapiens. *Nature* 546, 289–292.
+- **C. difficile spores and hand hygiene:** Jabbar, U. et al. (2010). Effectiveness of alcohol-based hand rubs for removal of Clostridium difficile spores from hands. *Infection Control & Hospital Epidemiology* 31, 565–570.

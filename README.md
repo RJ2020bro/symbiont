@@ -37,7 +37,7 @@ Open `index.html` in a browser. There is no build step, and it works offline.
 | P / Esc | Pause |
 
 ## Science
-There are 49 questions, each with an explanation. The topics are the early universe, gene transfer, the Great Oxidation Event, mitochondria, chloroplasts, Snowball Earth, multicellularity, the Cambrian, life on land, dinosaurs, the asteroid impact, the human microbiome, and the trait cards (flagellum, CRISPR, endospores, biofilms, lysozyme, eyespots, bacteriocins). The game squeezes the timescales and simplifies some steps. For example, the catalase gene stands in for the oxygen defenses that early microbes gained through gene transfer.
+There are 80 questions, each with an explanation. The topics are the early universe, gene transfer, the Great Oxidation Event, mitochondria, chloroplasts, Snowball Earth, multicellularity, the Cambrian, life on land, dinosaurs, the asteroid impact, the human microbiome, and the trait cards (flagellum, CRISPR, endospores, biofilms, lysozyme, eyespots, bacteriocins). The game squeezes the timescales and simplifies some steps. For example, the catalase gene stands in for the oxygen defenses that early microbes gained through gene transfer.
 
 ## Classroom mode
 "Classroom mode" on the title screen gives a 5-question quiz (gene transfer, oxygen, mitochondria, chloroplasts, multicellularity) before play, with no feedback, and the same questions shuffled after. The score change is saved on the device and can be copied as CSV for a teacher or a playtest log.
