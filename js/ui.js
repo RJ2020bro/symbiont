@@ -143,6 +143,7 @@ function adaptQuality(now) {
   const median = frameTimes.sort((a, b) => a - b)[45];
   frameTimes.length = 0;
   if (median > 22 && renderScale > 1 && (window.devicePixelRatio || 1) > 1) { renderScale = Math.max(1, renderScale - 0.5); resize(); }
+  else if (median > 22 && post.on) post.tooSlow();
 }
 
 function frame(now) {
@@ -156,6 +157,7 @@ function frame(now) {
     for (let i = 0; i < steps && state === 'play'; i++) game.update(dt / steps);
   }
   if (game && state !== 'title') game.draw(); else drawTitleBG(now / 1000);
+  if (post.on) post.render(game && state !== 'title' ? game : null, now);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

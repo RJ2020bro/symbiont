@@ -48,6 +48,7 @@ No build step and no dependencies; the scripts load in order and also work from 
 | `js/render.js` | drawing, off-screen culling, cached gradients, phone HUD |
 | `js/ui.js` | input, quiz/cards/pause, frame loop, test hooks |
 | `js/classroom.js` | pre/post quiz and CSV |
+| `js/post.js` | WebGL finishing pass: caustics, gloss from a height field, bloom, fog banks (Snowball Earth, Great Oxidation), ACES filmic, vignette, grain. Falls back to the plain canvas if WebGL is missing or frames stay slow |
 | `js/audio.js` | sound effects |
 
 Performance: about 4-5 ms per frame in a 50-enemy stress test (headless Chromium, software rendering), under a third of the 16.7 ms budget. If the median frame goes over 22 ms on a high-DPI phone, it lowers render resolution automatically.
