@@ -1,6 +1,6 @@
 // Symbiont service worker: works offline after the first visit, and always prefers the network
 // so a new version shows up on the next open.
-const CACHE = 'symbiont-v2.5';
+const CACHE = 'symbiont-v2.6';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/core.js', 'js/audio.js', 'js/data.js', 'js/game.js', 'js/render.js', 'js/post.js', 'js/ui.js', 'js/classroom.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));

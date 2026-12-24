@@ -128,7 +128,7 @@ class Game {
   evolve(g) {
     const G = GATES[g];
     this.merged.add(g); G.apply(this.p, this); this.partner = null;
-    sfx.evolve(); this.cam.shake = 10;
+    sfx.evolve(); this.cam.shake = 10; buzz(60);
     this.fx.push({ ring: true, x: this.p.x, y: this.p.y, r: 10, R: 220, life: 0.7, max: 0.7, c: G.color });
     for (let i = 0; i < 30; i++) this.fx.push({ x: this.p.x, y: this.p.y, vx: rand(-220, 220), vy: rand(-220, 220), life: 0.8, max: 0.8, c: G.color, r: rand(2, 5) });
     this.p.hp = Math.min(this.p.maxHp, this.p.hp + 3); this.p.inv = 1.5;
@@ -176,6 +176,7 @@ class Game {
       const dx = touch.x - touch.sx, dy = touch.y - touch.sy, d = Math.hypot(dx, dy);
       if (d > 8) { const s = Math.min(1, d / 60); mx = dx / d * s; my = dy / d * s; }
     }
+    if (pad.on) { const s = padState(); if (s && (s.mx || s.my)) { mx = s.mx; my = s.my; } }
     if (window.__symBot) { const b = window.__symBot(this); mx = b.mx; my = b.my; }
     return { mx, my };
   }
@@ -186,7 +187,7 @@ class Game {
   hurtPlayer(dmg, from) {
     const p = this.p;
     if (p.inv > 0 || p.sporeT > 0 || state !== 'play') return;
-    p.hp -= dmg * p.armor; p.inv = 0.8; this.cam.shake = 8; sfx.hurt();
+    p.hp -= dmg * p.armor; p.inv = 0.8; this.cam.shake = 8; sfx.hurt(); buzz(30);
     if (from) { const d = Math.hypot(p.x - from.x, p.y - from.y) || 1; p.vx += (p.x - from.x) / d * 320; p.vy += (p.y - from.y) / d * 320; }
     if (p.hp <= 0) {
       if (p.spores > 0) {

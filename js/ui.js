@@ -27,11 +27,60 @@ cv.addEventListener('touchstart', e => {
   for (const t of e.changedTouches) if (!touch.active && t.clientX < VW * 0.6) { touch.active = true; touch.id = t.identifier; touch.sx = touch.x = t.clientX; touch.sy = touch.y = t.clientY; }
   e.preventDefault();
 }, { passive: false });
-cv.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === touch.id) { touch.x = t.clientX; touch.y = t.clientY; } e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) if (t.identifier === touch.id) {
+    touch.x = t.clientX; touch.y = t.clientY;
+    const dx = touch.x - touch.sx, dy = touch.y - touch.sy, d = Math.hypot(dx, dy);
+    if (d > 70) { touch.sx = touch.x - dx / d * 70; touch.sy = touch.y - dy / d * 70; }
+  }
+  e.preventDefault();
+}, { passive: false });
 const endTouch = e => { for (const t of e.changedTouches) if (t.identifier === touch.id) touch.active = false; };
 cv.addEventListener('touchend', endTouch); cv.addEventListener('touchcancel', endTouch);
 $('bDash').addEventListener('touchstart', e => { e.preventDefault(); if (state === 'play') game.dash(); }, { passive: false });
 $('bPulse').addEventListener('touchstart', e => { e.preventDefault(); if (state === 'play') game.pulse(); }, { passive: false });
+// haptics: native on the app builds (Capacitor), vibration API elsewhere; off with reduced motion
+function buzz(ms) {
+  if (REDUCED_MOTION) return;
+  try { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) H.impact({ style: ms > 40 ? 'HEAVY' : 'LIGHT' }); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+}
+// controllers: left stick or D-pad moves, A dashes, X or RB pulses, Start pauses; in menus the D-pad moves focus and A chooses
+const pad = { on: false, held: {}, next: 0 };
+function padState() {
+  const g = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null;
+  if (!g) return null;
+  const b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+  let mx = Math.abs(g.axes[0]) > 0.2 ? g.axes[0] : 0, my = Math.abs(g.axes[1]) > 0.2 ? g.axes[1] : 0;
+  if (b(14)) mx = -1; if (b(15)) mx = 1; if (b(12)) my = -1; if (b(13)) my = 1;
+  return { mx, my, b };
+}
+function padMenuMove(dir) {
+  const box = state === 'card' ? $('cards') : state === 'pause' ? $('pauseUI') : state === 'end' ? $('endUI') : state === 'title' ? $('titleUI') : $('quizUI') || document;
+  const els = [...box.querySelectorAll('button:not([disabled])')].filter(e => e.offsetParent);
+  if (!els.length) return;
+  const i = els.indexOf(document.activeElement);
+  els[i < 0 ? 0 : (i + dir + els.length) % els.length].focus();
+}
+function padPoll(t) {
+  const s = padState();
+  if (s) {
+    const edge = i => { const was = pad.held[i]; pad.held[i] = s.b(i); return s.b(i) && !was; };
+    if (state === 'play') {
+      if (edge(0)) game.dash();
+      if (edge(2) | edge(5)) game.pulse();
+      if (edge(9)) setPause(true);
+    } else {
+      const v = s.my || s.mx;
+      if (v && t > pad.next) { padMenuMove(v > 0 ? 1 : -1); pad.next = t + 220; } else if (!v) pad.next = 0;
+      if (edge(0)) { const a = document.activeElement; if (a && a.tagName === 'BUTTON') a.click(); else if (state === 'title') startGame(); }
+      if (edge(9) && state === 'pause') setPause(false);
+      edge(2); edge(5);
+    }
+  }
+  if (pad.on) requestAnimationFrame(padPoll);
+}
+addEventListener('gamepadconnected', () => { if (!pad.on) { pad.on = true; requestAnimationFrame(padPoll); toast('Controller connected. Stick moves, A dashes, X pulses, Start pauses.', 4); } });
+addEventListener('gamepaddisconnected', () => { if (!navigator.getGamepads || ![...navigator.getGamepads()].some(Boolean)) pad.on = false; });
 function showTouch() { if (state === 'play') { $('bDash').classList.remove('hidden'); $('bPulse').classList.remove('hidden'); $('bPause').classList.remove('hidden'); } }
 function hideTouch() { $('bDash').classList.add('hidden'); $('bPulse').classList.add('hidden'); $('bPause').classList.add('hidden'); }
 
