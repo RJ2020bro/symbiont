@@ -48,6 +48,8 @@ class Game {
     toast(`<b>${E.name}</b> · ${E.when}<br>${E.text}`, 6);
     if (E.boss) this.spawnBoss(E.boss);
     if (E.calm) this.cosmicT = 0;
+    if (i > 0) sfx.era();
+    setAmbience(i);
     this.cam.shake = 6;
   }
 
@@ -487,7 +489,7 @@ class Game {
     for (const m of this.meteors) {
       m.t -= dt;
       if (m.t <= 0 && !m.hit) {
-        m.hit = true; this.cam.shake = Math.max(this.cam.shake, 7); sfx.hit();
+        m.hit = true; this.cam.shake = Math.max(this.cam.shake, 7); sfx.boom();
         if (Math.hypot(p.x - m.x, p.y - m.y) < m.r + p.r) this.hurtPlayer(2, m);
         for (const e of this.enemies) if (!e.isBoss && Math.hypot(e.x - m.x, e.y - m.y) < m.r) this.damageEnemy(e, 99);
         for (let i = 0; i < 16; i++) this.fx.push({ x: m.x, y: m.y, vx: rand(-200, 200), vy: rand(-200, 200), life: 0.6, max: 0.6, c: i % 2 ? '#ffb05c' : '#6b3a2a', r: rand(2, 6) });
@@ -506,7 +508,7 @@ class Game {
 
   end(won) {
     if (state !== 'play') return;
-    state = 'end'; hideTouch(); this.won = won;
+    state = 'end'; hideTouch(); this.won = won; stopAmbience();
     const acc = this.answered ? Math.round(this.correct / this.answered * 100) : 0;
     const form = won ? 'Human, today' : this.formName();
     if (!best || (won && !best.won) || (won === !!best.won && (this.merged.size > (best.merges || 0) || (this.merged.size === best.merges && acc > best.acc)))) {

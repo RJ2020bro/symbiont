@@ -135,7 +135,7 @@ function openSettings(from) {
 $('setBtn').onclick = () => openSettings('titleUI');
 $('pSetBtn').onclick = () => openSettings('pauseUI');
 $('setDone').onclick = () => { $('setUI').classList.add('hidden'); $(setFrom || 'titleUI').classList.remove('hidden'); };
-$('sVol').oninput = () => { PREFS.vol = +$('sVol').value; savePrefs(); };
+$('sVol').oninput = () => { PREFS.vol = +$('sVol').value; savePrefs(); if (game && state !== 'end') setAmbience(game.era); };
 $('sVol').onchange = () => sfx.pick();
 $('sRm').onchange = () => { PREFS.rm = $('sRm').checked; REDUCED_MOTION = PREFS.rm; savePrefs(); };
 document.querySelectorAll('#sTz button').forEach(b => b.onclick = () => { PREFS.tz = +b.dataset.v; savePrefs(); document.querySelectorAll('#sTz button').forEach(x => x.classList.toggle('on', x === b)); });
@@ -144,8 +144,8 @@ $('againBtn').onclick = () => startGame();
 $('howBtn').onclick = () => { $('titleUI').classList.add('hidden'); $('scienceUI').classList.remove('hidden'); };
 $('sciBack').onclick = () => { $('scienceUI').classList.add('hidden'); $('titleUI').classList.remove('hidden'); };
 $('resumeBtn').onclick = () => setPause(false);
-$('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = 'Sound: ' + (muted ? 'off' : 'on'); };
-$('quitBtn').onclick = () => { state = 'title'; game = null; $('pauseUI').classList.add('hidden'); $('titleUI').classList.remove('hidden'); hideTouch(); };
+$('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = 'Sound: ' + (muted ? 'off' : 'on'); if (muted) stopAmbience(); else if (game && state !== 'end') setAmbience(game.era); };
+$('quitBtn').onclick = () => { state = 'title'; game = null; stopAmbience(); $('pauseUI').classList.add('hidden'); $('titleUI').classList.remove('hidden'); hideTouch(); };
 
 // title background: drifting partners from every era
 const ambient = [];
