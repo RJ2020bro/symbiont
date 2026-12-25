@@ -77,6 +77,6 @@ npm test   # colour-vision check + 6 headless playtests (unaided merge, wrong an
 
 ## Third-party
 
-- Gluten (fonts/gluten.woff2), by Tyler Finck, SIL Open Font License 1.1.
-- Atkinson Hyperlegible (fonts/atkinson-*.woff2), by the Braille Institute, SIL Open Font License 1.1.
+- Bagel Fat One (fonts/bagel.woff2), by Kyungwon Kim and JAMO, SIL Open Font License 1.1.
+- Andika (fonts/andika-*.woff2), by SIL International, SIL Open Font License 1.1.
 - Music: see CREDITS.md (all CC0 / public domain).
