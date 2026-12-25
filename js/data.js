@@ -163,16 +163,20 @@ const FRIEND_COLORS = { player: '#5fd0b0', archaeon: '#a982d8', daughter: '#6fcf
 const FORM_ORDER = [['start', 'Archaeon'], ['hgt', 'Gene'], ['mito', 'Mitochondrion'], ['chloro', 'Chloroplast'], ['multi', 'Many cells'], ['land', 'Land'], ['gut', 'Human']];
 
 const ENEMY_KINDS = {
-  rival: { name: 'Rival bacterium', color: '#e86a5c', r: 12, hp: 3, speed: 100, dmg: 1, xp: 1 },
-  virus: { name: 'Virus', color: '#cfc8ff', r: 7, hp: 1, speed: 128, dmg: 1, xp: 1 },
+  rival: { name: 'Rival bacterium', color: '#e86a5c', r: 12, hp: 3, speed: 100, dmg: 1, xp: 1,
+    lore: 'Bacteria fight over food all the time. Many make toxins that kill their neighbors.' },
+  virus: { name: 'Virus', color: '#cfc8ff', r: 7, hp: 1, speed: 128, dmg: 1, xp: 1,
+    lore: 'Viruses that infect bacteria, called phages, are the most common biological thing on Earth.' },
   bdello: { name: 'Bdellovibrio', color: '#d6336c', r: 8, hp: 2, speed: 90, dmg: 1, xp: 1,
     fact: '<b>Bdellovibrio</b> is a real predatory bacterium. It drills into other bacteria and eats them from the inside.' },
   protist: { name: 'Predatory protist', color: '#7048e8', r: 22, hp: 12, speed: 52, dmg: 2, xp: 3,
     fact: '<b>Predatory protists</b> swallow smaller cells whole. Engulfing prey this way may be how the first mitochondrion got inside its host.' },
   raptor: { name: 'Small raptor', color: '#c4572e', r: 16, hp: 5, speed: 150, dmg: 2, xp: 2,
     fact: '<b>Raptors</b> like Velociraptor were turkey-sized and covered in feathers, not the giants in films.' },
-  boss: { name: 'Anomalocaris', color: '#e0533d', r: 58, hp: 220, speed: 70, dmg: 3, xp: 0 },
-  rex: { name: 'Tyrannosaurus', color: '#b8462c', r: 70, hp: 260, speed: 78, dmg: 3, xp: 0 },
+  boss: { name: 'Anomalocaris', color: '#e0533d', r: 58, hp: 220, speed: 70, dmg: 3, xp: 0,
+    lore: 'Anomalocaris grew up to a meter long, a giant for its time, with grasping front arms and huge compound eyes.' },
+  rex: { name: 'Tyrannosaurus', color: '#b8462c', r: 70, hp: 260, speed: 78, dmg: 3, xp: 0,
+    lore: 'Tyrannosaurus had one of the strongest bites of any land animal, and lived right up to the asteroid impact.' },
 };
 
 const UPGRADES = [

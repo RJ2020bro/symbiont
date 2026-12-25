@@ -107,6 +107,29 @@ function showStory(g) {
 }
 $('stGo').onclick = () => { $('storyUI').classList.add('hidden'); if (state === 'story') { resumePlay(); if (game) toast(`<b>${ERAS[game.era].todo}</b>`, 5); } };
 
+// ---------- Codex: everything you have met, kept between runs ----------
+let codex = new Set(); try { codex = new Set(JSON.parse(localStorage.getItem('symbiont_codex') || '[]')); } catch (e) {}
+function codexAdd(k) { if (codex.has(k)) return; codex.add(k); try { localStorage.setItem('symbiont_codex', JSON.stringify([...codex])); } catch (e) {} if (game && state === 'play' && !k.startsWith('era_')) game.newCodex = 2.2; }
+function codexEntries() {
+  const L = [];
+  ERAS.forEach((E, i) => L.push({ k: 'era_' + i, grp: T('Eras'), name: E.name, sub: E.when, text: E.why, col: E.bg[0] === '#1a1433' ? '#8f7ad6' : '#f2c46d' }));
+  for (const [g, G] of Object.entries(GATES)) L.push({ k: 'm_' + g, grp: T('Merges'), name: G.short, sub: G.form, text: G.gain, col: G.color });
+  for (const [k, E] of Object.entries(ENEMY_KINDS)) L.push({ k: 'e_' + k, grp: T('Creatures'), name: E.name, sub: '', text: (E.fact || E.lore || '').replace(/<[^>]+>/g, ''), col: E.color });
+  return L;
+}
+function openCodex() {
+  const L = codexEntries(), got = L.filter(e => codex.has(e.k)).length;
+  $('cxCount').textContent = T('{0} of {1} found', got, L.length);
+  let html = '', grp = '';
+  for (const e of L) {
+    if (e.grp !== grp) { grp = e.grp; html += `<h3>${grp}</h3>`; }
+    const on = codex.has(e.k);
+    html += `<div class="cx ${on ? '' : 'locked'}"><i style="background:${on ? e.col : '#3a2d30'}"></i><div><b>${on ? e.name : '???'}</b>${on && e.sub ? `<span>${e.sub}</span>` : ''}<p>${on ? e.text : T('Play to discover this.')}</p></div></div>`;
+  }
+  $('cxList').innerHTML = html;
+  $('titleUI').classList.add('hidden'); $('codexUI').classList.remove('hidden');
+}
+
 function showQuiz(q, tag, done) {
   if (!q) { done(true); return; }
   state = 'quiz'; hideTouch(); toastT = 0; $('toast').style.opacity = 0;
@@ -181,7 +204,7 @@ function coach(g) {
 }
 function startGame(keepClassroom) {
   if (keepClassroom !== true && typeof classroom !== 'undefined') classroom.active = false;
-  ['titleUI', 'endUI', 'pauseUI', 'cardUI', 'scienceUI', 'quizUI', 'storyUI', 'postBtn', 'classBox', 'classCsv'].forEach(id => $(id).classList.add('hidden'));
+  ['titleUI', 'endUI', 'pauseUI', 'cardUI', 'scienceUI', 'quizUI', 'storyUI', 'codexUI', 'postBtn', 'classBox', 'classCsv'].forEach(id => $(id).classList.add('hidden'));
   game = new Game(); resumePlay();
   coach(game);
   try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
@@ -208,6 +231,8 @@ $('sRm').onchange = () => { PREFS.rm = $('sRm').checked; REDUCED_MOTION = PREFS.
 document.querySelectorAll('#sTz button').forEach(b => b.onclick = () => { PREFS.tz = +b.dataset.v; savePrefs(); document.querySelectorAll('#sTz button').forEach(x => x.classList.toggle('on', x === b)); });
 savePrefs();
 $('againBtn').onclick = () => startGame();
+$('codexBtn').onclick = openCodex;
+$('cxBack').onclick = () => { $('codexUI').classList.add('hidden'); $('titleUI').classList.remove('hidden'); };
 $('howBtn').onclick = () => { $('titleUI').classList.add('hidden'); $('scienceUI').classList.remove('hidden'); };
 $('sciBack').onclick = () => { $('scienceUI').classList.add('hidden'); $('titleUI').classList.remove('hidden'); };
 $('resumeBtn').onclick = () => setPause(false);
@@ -257,7 +282,14 @@ function frame(now) {
   adaptQuality(now);
   if (toastT > 0) { toastT -= Math.min(dt, 0.05); if (toastT <= 0) $('toast').style.opacity = 0; }
   if (state === 'play' && game && game.storyPending) showStory(game);
-  if (state === 'play' && game) {
+  if (state === 'play' && game && (game.freeze > 0 || game.cine)) {
+    // hit-stop and the merge moment pause the simulation while the picture keeps moving
+    const rdt = Math.min(0.05, dt);
+    if (game.hurtFlash > 0) game.hurtFlash -= rdt;
+    if (game.cine) { game.cine.t += rdt; game.t += rdt * 0.15; if (game.cine.t >= game.cine.max) game.cine = null; }
+    else game.freeze -= rdt;
+  } else if (state === 'play' && game) {
+    if (game.hurtFlash > 0) game.hurtFlash -= dt;
     const steps = Math.ceil(dt / 0.034);
     for (let i = 0; i < steps && state === 'play'; i++) game.update(dt / steps);
   }

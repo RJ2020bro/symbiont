@@ -178,9 +178,9 @@ const V3 = (() => {
 
   const toV = new THREE.Vector3();
   V.toScreen = (x, y, h = 0) => { toV.set(x, h, y).project(cam); return { x: (toV.x * 0.5 + 0.5) * innerWidth, y: (-toV.y * 0.5 + 0.5) * innerHeight }; };
-  function aimCamera(x, y) {
-    const D = (innerHeight / 2) / Math.tan(cam.fov * Math.PI / 360);
-    cam.position.set(x, D * Math.cos(TILT), y + D * Math.sin(TILT)); cam.lookAt(x, 0, y);
+  function aimCamera(x, y, zoom = 1, tilt = TILT) {
+    const D = (innerHeight / 2) / Math.tan(cam.fov * Math.PI / 360) * zoom;
+    cam.position.set(x, D * Math.cos(tilt), y + D * Math.sin(tilt)); cam.lookAt(x, 0, y);
   }
   let lastEra = -1;
   function eraLook(E) {
@@ -194,7 +194,10 @@ const V3 = (() => {
     const t = g.t, p = g.p, E = ERAS[g.era];
     if (g.era !== lastEra) { lastEra = g.era; eraLook(E); }
     const sh = REDUCED_MOTION ? 0 : g.cam.shake, sx = sh ? rand(-sh, sh) : 0, sy = sh ? rand(-sh, sh) : 0;
-    aimCamera(g.cam.x + sx, g.cam.y + sy);
+    // merge moment: the camera swoops low over your cell while the partner spirals in
+    let zoom = 1, tilt = TILT, cx0 = g.cam.x, cy0 = g.cam.y;
+    if (g.cine) { const k = g.cine.t / g.cine.max, e = Math.sin(Math.min(1, k * 1.15) * Math.PI); zoom = 1 - 0.62 * e; tilt = TILT + 0.5 * e; cx0 += (p.x - cx0) * e; cy0 += (p.y - cy0) * e; }
+    aimCamera(cx0 + sx, cy0 + sy, zoom, tilt);
     floorU.uT.value = t; motes.rotation.y = 0;
     for (const m of cellMats.values()) m.uniforms.uT.value = t;
     resetPools(); shadows.count = shots.count = orbs.count = sparks.count = 0;
@@ -233,6 +236,12 @@ const V3 = (() => {
     }
     for (const o of g.orbs) { put(orbs, o.x, 0, o.y, 4 + Math.sin(o.t * 6)); }
 
+    if (g.cine && g.cine.t < 1.1) {
+      const c = g.cine, k = Math.min(1, c.t / 1.1), ee = k * k, a = k * 7, rr = (1 - ee) * Math.hypot(c.px - p.x, c.py - p.y);
+      const m = take('partner' + c.g, () => mkPartner(c.g)), a0 = Math.atan2(c.py - p.y, c.px - p.x) + a;
+      m.position.set(p.x + Math.cos(a0) * rr, 6 * (1 - k), p.y + Math.sin(a0) * rr); m.scale.setScalar(15 * (1 - 0.6 * ee)); m.rotation.y = a * 2; m.halo.scale.setScalar(1.6);
+      for (let i = 0; i < 10; i++) { const b = a0 - i * 0.18; const r2 = rr + i * 4; put(sparks, p.x + Math.cos(b) * r2, 4, p.y + Math.sin(b) * r2, 2.5 - i * 0.2, undefined, undefined, GATES[c.g].color); }
+    }
     // partner
     if (g.partner) {
       const pt = g.partner, m = take('partner' + pt.gate, () => mkPartner(pt.gate));

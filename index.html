@@ -58,6 +58,13 @@
   .why{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:15.5px;line-height:1.5;color:var(--ink)}
   .why b{color:var(--gold)}
   @media (pointer:coarse){.kbd{display:none}}
+  .dock .row{display:grid;grid-template-columns:1fr 1fr}
+  .codex h2{font:800 30px/1.05 var(--f);margin:6px 0 8px}
+  .codex h3{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a8998c;margin:18px 0 8px}
+  .cx{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+  .cx i{flex:0 0 14px;height:14px;border-radius:50%;margin-top:4px;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+  .cx b{font-size:16px;color:var(--ink)} .cx span{display:block;font-size:13px;color:var(--gold);margin-top:1px}
+  .cx p{margin:4px 0 0;font-size:14.5px;line-height:1.42;color:#cdbfb0} .cx.locked b,.cx.locked p{color:#6f6266}
   .story h2{font:800 30px/1.05 var(--f);letter-spacing:-.02em;margin:6px 0 14px}
   .story dl{margin:0 0 18px;display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:baseline}
   .story dt{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#a8998c;white-space:nowrap}
@@ -135,11 +142,20 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   <div class="dock">
     <button id="startBtn" class="play">Play</button>
     <div class="row">
-      <button class="alt" id="howBtn">The science</button>
+      <button class="alt" id="codexBtn">Codex</button><button class="alt" id="howBtn">The science</button>
       <button class="alt" id="classBtn">Classroom</button>
       <button class="alt" id="setBtn">Settings</button>
     </div>
     <p class="small" id="tFoot">Best run: <span id="best">none yet</span> · <a href="privacy.html">Privacy</a></p>
+  </div>
+</div>
+
+<div class="ui hidden" id="codexUI">
+  <div class="panel codex">
+    <div class="tag" id="cxCount"></div>
+    <h2 id="cxTitle">Codex</h2>
+    <div id="cxList"></div>
+    <button id="cxBack">Back</button>
   </div>
 </div>
 

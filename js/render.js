@@ -126,8 +126,34 @@ Object.assign(Game.prototype, {
     }
     for (const f of this.fx) if (f.text) { const s = S(f.x, f.y, 20); cx.globalAlpha = f.life / f.max; cx.fillStyle = f.c; cx.font = '700 17px "Bricolage",system-ui,sans-serif'; cx.textAlign = 'center'; cx.fillText(f.text, s.x, s.y); cx.textAlign = 'left'; cx.globalAlpha = 1; }
     if (this.wave && this.wave.warn > 0) { cx.fillStyle = `rgba(160,230,255,${0.15 + 0.15 * Math.sin(this.t * 12)})`; cx.fillRect(this.wave.dir > 0 ? 0 : VW - 40, 0, 40, VH); }
+    if (this.hurtFlash > 0) { const a = this.hurtFlash / 0.4, vg = cx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.35, VW / 2, VH / 2, Math.max(VW, VH) * 0.75); vg.addColorStop(0, 'rgba(255,40,60,0)'); vg.addColorStop(1, `rgba(255,40,60,${0.45 * a})`); cx.fillStyle = vg; cx.fillRect(0, 0, VW, VH); }
+    this.drawCine();
     // first seconds of the run: point out which cell is you
     if (this.era <= 1 && this.eraT < 7 && this.p.sporeT <= 0) { const s = S(this.p.x, this.p.y, this.p.r + 26); cx.globalAlpha = Math.min(1, (7 - this.eraT) / 1.5); cx.font = '700 13px "Bricolage",system-ui,sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#f2e8d6'; cx.fillText(T('YOU'), s.x, s.y - 16); cx.beginPath(); cx.moveTo(s.x - 6, s.y - 10); cx.lineTo(s.x + 6, s.y - 10); cx.lineTo(s.x, s.y - 3); cx.fill(); cx.textAlign = 'left'; cx.globalAlpha = 1; }
+  },
+
+  // the big "MERGED" title during the merge moment, and a small chip when the Codex gains an entry
+  drawCine() {
+    const F = '"Bricolage",system-ui,sans-serif';
+    if (this.cine) {
+      const c = this.cine, G = GATES[c.g], k = c.t / c.max, a = Math.max(0, Math.min(1, (c.t - 0.7) / 0.3, (c.max - c.t) / 0.35));
+      if (a > 0) {
+        cx.save(); cx.globalAlpha = a; cx.textAlign = 'center';
+        const y = VH * 0.7, big = Math.min(64, VW * 0.13);
+        cx.fillStyle = 'rgba(8,5,7,.55)'; cx.fillRect(0, y - big * 1.35, VW, big * 2.3);
+        cx.font = `700 13px ${F}`; cx.fillStyle = G.color; cx.fillText(T('MERGED').split('').join(String.fromCharCode(8202)), VW / 2, y - big * 0.85);
+        cx.font = `800 ${big}px ${F}`; cx.fillStyle = '#f2e8d6'; cx.fillText(G.short, VW / 2, y + big * 0.25 - (1 - a) * 10);
+        cx.font = `500 16px ${F}`; cx.fillStyle = '#cdbfb0'; cx.fillText(G.form, VW / 2, y + big * 0.25 + 28);
+        cx.restore();
+      }
+      if (k < 0.25) { cx.fillStyle = `rgba(255,255,255,${0.5 * (1 - k / 0.25)})`; cx.fillRect(0, 0, VW, VH); }
+    }
+    if (this.newCodex > 0 && !this.cine) {
+      this.newCodex -= 1 / 60;
+      const a = Math.min(1, this.newCodex / 0.4, (2.2 - this.newCodex) / 0.25), w = 190, x = VW - w - 14, y = 76 + SAFE.t;
+      cx.save(); cx.globalAlpha = a; cx.fillStyle = 'rgba(13,7,9,.8)'; rrect(x, y, w, 30, 15); cx.fill();
+      cx.fillStyle = '#f2c46d'; cx.font = `700 13px ${F}`; cx.textAlign = 'center'; cx.fillText('✦ ' + T('New in your Codex'), x + w / 2, y + 20); cx.restore();
+    }
   },
 
   drawPlayer() {
@@ -213,6 +239,7 @@ Object.assign(Game.prototype, {
       cx.fillStyle = '#ff6f91'; rrect((VW - w) / 2, y, w * b.hp / b.maxHp, 6, 3); cx.fill();
       pointAt(b, '#ff6f91');
     }
+    this.drawCine();
     if (this.eraCard > 0) this.drawEraCard();
     if (touch.active) {
       cx.strokeStyle = 'rgba(242,232,214,.28)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(touch.sx, touch.sy, 60, 0, TAU); cx.stroke();

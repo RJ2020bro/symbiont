@@ -35,6 +35,7 @@ class Game {
   note(key, html) { if (this.seen.has(key)) return; this.seen.add(key); toast(html, 5); }
 
   startEra(i) {
+    codexAdd('era_' + i);
     this.era = i; this.eraT = 0; this.eraCard = STORY ? 0 : 3.2; this.storyPending = STORY; this.wave = null; this.waveT = 14; this.nagged = false; this.leaving = false; this.meteors = []; this.meteorT = 2.5; this.boss = null; this.enemies = (this.enemies || []).filter(e => !e.isBoss);
     const E = ERAS[i];
     this.zones = [];
@@ -75,6 +76,7 @@ class Game {
     const e = { kind, x, y, vx: 0, vy: 0, r: k.r, hp, maxHp: hp, wob: rand(0, TAU), hit: 0, cd: rand(1, 3), burst: 0 };
     this.enemies.push(e);
     if (k.fact) this.note('enemy_' + kind, k.fact);
+    codexAdd('e_' + kind);
     return e;
   }
 
@@ -127,13 +129,16 @@ class Game {
 
   evolve(g) {
     const G = GATES[g];
+    const pt = this.partner;
+    this.cine = { t: 0, max: 2.2, g, px: pt ? pt.x : this.p.x + 60, py: pt ? pt.y : this.p.y };
+    codexAdd('m_' + g); toastT = 0; $('toast').style.opacity = 0;
     this.merged.add(g); G.apply(this.p, this); this.partner = null;
     sfx.evolve(); this.cam.shake = 10; buzz(60);
     achieve('ACH_FIRST_MERGE'); if (g === 'mito') achieve('ACH_MITOCHONDRION');
     this.fx.push({ ring: true, x: this.p.x, y: this.p.y, r: 10, R: 220, life: 0.7, max: 0.7, c: G.color });
     for (let i = 0; i < 30; i++) this.fx.push({ x: this.p.x, y: this.p.y, vx: rand(-220, 220), vy: rand(-220, 220), life: 0.8, max: 0.8, c: G.color, r: rand(2, 5) });
     this.p.hp = Math.min(this.p.maxHp, this.p.hp + 3); this.p.inv = 1.5;
-    toast(`<b>${T('You evolved: {0}.', G.form)}</b><br>${G.gain}`, 6);
+    setTimeout(() => toast(`<b>${T('You evolved: {0}.', G.form)}</b><br>${G.gain}`, 6), 2200);
   }
 
   dash() {
@@ -188,7 +193,7 @@ class Game {
   hurtPlayer(dmg, from) {
     const p = this.p;
     if (p.inv > 0 || p.sporeT > 0 || state !== 'play') return;
-    p.hp -= dmg * p.armor; p.inv = 0.8; this.cam.shake = 8; sfx.hurt(); buzz(30);
+    p.hp -= dmg * p.armor; p.inv = 0.8; this.cam.shake = 8; sfx.hurt(); buzz(30); this.freeze = Math.max(this.freeze || 0, 0.07); this.hurtFlash = 0.4;
     if (from) { const d = Math.hypot(p.x - from.x, p.y - from.y) || 1; p.vx += (p.x - from.x) / d * 320; p.vy += (p.y - from.y) / d * 320; }
     if (p.hp <= 0) {
       if (p.spores > 0) {
@@ -203,7 +208,7 @@ class Game {
     if (e.dead) return;
     e.hp -= dmg; e.hit = 0.12;
     if (e.hp <= 0) {
-      e.dead = true; this.kills++; sfx.kill();
+      e.dead = true; this.kills++; sfx.kill(); this.freeze = Math.max(this.freeze || 0, e.isBoss ? 0.3 : 0.03);
       for (let i = 0; i < 12; i++) this.fx.push({ x: e.x, y: e.y, vx: rand(-140, 140), vy: rand(-140, 140), life: 0.5, max: 0.5, c: ENEMY_KINDS[e.kind].color, r: rand(2, 5) });
       for (let i = 0; i < ENEMY_KINDS[e.kind].xp; i++) this.orbs.push({ x: e.x + rand(-10, 10), y: e.y + rand(-10, 10), t: 0 });
       if (e.isBoss) { achieve(e.kind === 'rex' ? 'ACH_TYRANNOSAURUS' : 'ACH_ANOMALOCARIS'); this.bossDead = true; this.cam.shake = 20; this.nextT = 1.6; toast(T('<b>{0} is down.</b> Time moves on.', ENEMY_KINDS[e.kind].name), 2.5); }
