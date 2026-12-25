@@ -248,9 +248,14 @@ Object.assign(Game.prototype, {
     }
     this.drawCine();
     if (this.eraCard > 0 && state !== 'card') this.drawEraCard();
-    if (touch.active) {
+    if (touch.active && PREFS.steer === 'stick') {
       cx.strokeStyle = 'rgba(242,232,214,.28)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(touch.sx, touch.sy, 44, 0, TAU); cx.stroke();
       cx.fillStyle = 'rgba(242,232,214,.22)'; cx.beginPath(); cx.arc(touch.x, touch.y, 24, 0, TAU); cx.fill();
+    } else if (touch.active) {
+      // a soft target ring under the finger and a faint line from your cell to it
+      const ps = this.screenOf(this.p.x, this.p.y), pul = 1 + Math.sin(this.t * 8) * 0.08;
+      cx.strokeStyle = 'rgba(242,232,214,.18)'; cx.lineWidth = 2; cx.setLineDash([4, 7]); cx.beginPath(); cx.moveTo(ps.x, ps.y); cx.lineTo(touch.x, touch.y); cx.stroke(); cx.setLineDash([]);
+      cx.strokeStyle = 'rgba(201,232,106,.55)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(touch.x, touch.y, 18 * pul, 0, TAU); cx.stroke();
     }
   },
 

@@ -179,13 +179,21 @@ class Game {
     if (keys.has('w') || keys.has('arrowup')) my -= 1;
     if (keys.has('s') || keys.has('arrowdown')) my += 1;
     if (touch.active) {
-      const dx = touch.x - touch.sx, dy = touch.y - touch.sy, d = Math.hypot(dx, dy);
-      if (d > 5) { const s = Math.min(1, d / 26); mx = dx / d * s; my = dy / d * s; }
+      if (PREFS.steer === 'stick') {
+        const dx = touch.x - touch.sx, dy = touch.y - touch.sy, d = Math.hypot(dx, dy);
+        if (d > 5) { const s = Math.min(1, d / 26); mx = dx / d * s; my = dy / d * s; }
+      } else {
+        // follow the finger: the cell swims toward where you touch, slowing as it arrives
+        const ps = this.screenOf(this.p.x, this.p.y), dx = touch.x - ps.x, dy = touch.y - ps.y, d = Math.hypot(dx, dy);
+        if (d > 10) { const s = Math.min(1, (d - 10) / 50); mx = dx / d * s; my = dy / d * s; }
+      }
     }
     if (pad.on) { const s = padState(); if (s && (s.mx || s.my)) { mx = s.mx; my = s.my; } }
     if (window.__symBot) { const b = window.__symBot(this); mx = b.mx; my = b.my; }
     return { mx, my };
   }
+
+  screenOf(x, y) { return V3.on ? V3.toScreen(x, y) : { x: x - this.cam.x + VW / 2, y: y - this.cam.y + VH / 2 }; }
 
   inZone(o, type) { return this.zones.some(z => z.type === type && Math.hypot(o.x - z.x, o.y - z.y) < z.r); }
   inIce(o) { const m = this.ice; return m > 0 && (o.x < m || o.x > WORLD.w - m || o.y < m * 0.67 || o.y > WORLD.h - m * 0.67); }

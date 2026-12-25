@@ -39,6 +39,8 @@ const ES_UI = {
   '{0}, {1}% of questions right': '{0}, {1}% de preguntas bien',
   'Right!': '¡Bien!', 'This one will come back later.': 'Esta volverá más tarde.',
   'Good memory! +2 health. Pick a trait': '¡Buena memoria! +2 de salud. Elige un rasgo',
+  '<b>Swim:</b> touch where you want to go. Your cell follows your finger.': '<b>Nadar:</b> toca donde quieras ir. Tu célula sigue tu dedo.',
+  'Steering (touch)': 'Dirección (táctil)', 'Follow finger': 'Seguir el dedo', 'Joystick': 'Joystick',
   '<b>Swim:</b> hold and drag anywhere on the screen.': '<b>Nadar:</b> mantén y arrastra en cualquier parte de la pantalla.',
   '<b>Swim:</b> WASD or the arrow keys.': '<b>Nadar:</b> WASD o las flechas.',
   'Your cell fires enzymes by itself. <b>Dodge</b> the bigger cells; DASH gives a burst of speed.': 'Tu célula dispara enzimas sola. <b>Esquiva</b> las células grandes; IMPULSO te da velocidad.',
@@ -225,6 +227,7 @@ function applyLang() {
   for (const [sel, html] of Object.entries(ES_DOM)) { const el = document.querySelector(sel); if (el) el.innerHTML = html; }
   const lab = (id, txt) => { const el = document.getElementById(id); if (el && el.parentElement.tagName === 'LABEL') el.parentElement.firstChild.textContent = txt + ' '; };
   lab('sVol', 'Volumen'); lab('sRm', 'Reducir movimiento'); lab('speedSel', 'Velocidad');
+  const st = document.querySelector('#sSteer'); if (st) { st.parentElement.firstChild.textContent = 'Dirección (táctil)'; ['Seguir el dedo', 'Joystick'].forEach((n, k) => { if (st.children[k]) st.children[k].textContent = n; }); }
   const tz = document.querySelector('#sTz'); if (tz) { tz.parentElement.firstChild.textContent = 'Tamaño del texto'; ['Normal', 'Grande', 'Más grande'].forEach((n, i) => { if (tz.children[i]) tz.children[i].textContent = n; }); }
   document.title = 'Symbiont: la vida se recupera';
   const lg = document.querySelector('#sLang'); if (lg) lg.parentElement.firstChild.textContent = 'Idioma';

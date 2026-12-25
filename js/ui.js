@@ -190,7 +190,7 @@ function coach(g) {
   let done = false; try { done = !!localStorage.getItem('symbiont_tut'); } catch (e) {}
   if (done) return;
   const tips = [
-    [6.5, T(isTouch ? '<b>Swim:</b> hold and drag anywhere on the screen.' : '<b>Swim:</b> WASD or the arrow keys.')],
+    [6.5, T(isTouch ? (PREFS.steer === 'stick' ? '<b>Swim:</b> hold and drag anywhere on the screen.' : '<b>Swim:</b> touch where you want to go. Your cell follows your finger.') : '<b>Swim:</b> WASD or the arrow keys.')],
     [13, T('Your cell fires enzymes by itself. <b>Dodge</b> the bigger cells; DASH gives a burst of speed.')],
     [20, T('Find the <b>glowing microbe</b> and swim into it. Answer its question right and you merge with it.')]];
   let i = 0;
@@ -216,6 +216,7 @@ $('bPause').addEventListener('click', () => { if (state === 'play') setPause(tru
 let setFrom = null;
 function openSettings(from) {
   setFrom = from; $(from).classList.add('hidden'); $('setUI').classList.remove('hidden');
+  document.querySelectorAll('#sSteer button').forEach(b => b.classList.toggle('on', b.dataset.v === PREFS.steer));
   $('sVol').value = PREFS.vol; $('sRm').checked = PREFS.rm;
   document.querySelectorAll('#sTz button').forEach(b => b.classList.toggle('on', +b.dataset.v === PREFS.tz));
   $('setDone').focus();
@@ -228,6 +229,7 @@ $('sLang').onchange = () => { PREFS.lang = $('sLang').value; savePrefs(); locati
 $('sVol').oninput = () => { PREFS.vol = +$('sVol').value; savePrefs(); if (game && state !== 'end') setAmbience(game.era); };
 $('sVol').onchange = () => sfx.pick();
 $('sRm').onchange = () => { PREFS.rm = $('sRm').checked; REDUCED_MOTION = PREFS.rm; savePrefs(); };
+document.querySelectorAll('#sSteer button').forEach(b => b.onclick = () => { PREFS.steer = b.dataset.v; savePrefs(); document.querySelectorAll('#sSteer button').forEach(x => x.classList.toggle('on', x === b)); });
 document.querySelectorAll('#sTz button').forEach(b => b.onclick = () => { PREFS.tz = +b.dataset.v; savePrefs(); document.querySelectorAll('#sTz button').forEach(x => x.classList.toggle('on', x === b)); });
 savePrefs();
 $('againBtn').onclick = () => startGame();
