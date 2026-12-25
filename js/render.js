@@ -177,9 +177,15 @@ Object.assign(Game.prototype, {
     cx.globalAlpha = blink ? 0.4 : 1;
     // body colour shifts as you evolve: archaeon purple, eukaryote teal, alga green
     const cols = p.chloro ? ['#e6ffd9', '#7fcf6a', '#3d8a3a'] : p.mito ? ['#dcfff4', '#5fd0b0', '#2a8c76'] : ['#f1e0ff', '#a982d8', '#5e3f8c'];
-    const g = cx.createRadialGradient(p.x - 5, p.y - 5, 2, p.x, p.y, p.r + 4);
-    g.addColorStop(0, cols[0]); g.addColorStop(0.6, cols[1]); g.addColorStop(1, cols[2]);
-    cx.fillStyle = g; blob(p.x, p.y, p.r, t * 2, p.mito ? 0.1 : 0.05); cx.fill();
+    // gradient built once per colour set and radius, then moved with translate
+    const gk = cols[1] + p.r;
+    if (this._bodyKey !== gk) {
+      const g = cx.createRadialGradient(-5, -5, 2, 0, 0, p.r + 4);
+      g.addColorStop(0, cols[0]); g.addColorStop(0.6, cols[1]); g.addColorStop(1, cols[2]);
+      this._bodyGrad = g; this._bodyKey = gk;
+    }
+    blob(p.x, p.y, p.r, t * 2, p.mito ? 0.1 : 0.05);
+    cx.save(); cx.translate(p.x, p.y); cx.fillStyle = this._bodyGrad; cx.fill(); cx.restore();
     cx.strokeStyle = cols[0]; cx.lineWidth = 2; cx.stroke();
     if (p.catalase) for (let i = 0; i < 5; i++) { const a = -t + i * 1.25; cx.fillStyle = '#ffd98a'; cx.beginPath(); cx.arc(p.x + Math.cos(a) * p.r * 0.7, p.y + Math.sin(a) * p.r * 0.7, 1.6, 0, TAU); cx.fill(); }
     if (p.mito) {
@@ -268,9 +274,10 @@ Object.assign(Game.prototype, {
     cx.fillText(`${this.era + 1} / ${ERAS.length}`, VW / 2, y - 44);
     let fs = Math.min(46, VW * 0.11); cx.font = `400 ${fs}px "Bagel",${F}`;
     while (cx.measureText(E.name).width > VW - 40 && fs > 22) { fs -= 2; cx.font = `400 ${fs}px "Bagel",${F}`; }
-    cx.fillStyle = '#f2e8d6'; cx.shadowColor = 'rgba(0,0,0,.6)'; cx.shadowBlur = 18;
-    cx.fillText(E.name, VW / 2, y);
-    cx.shadowBlur = 0; cx.font = `500 15px ${F}`; cx.fillStyle = '#b3a69a'; cx.fillText(E.when, VW / 2, y + 26);
+    // cheap offset shadow instead of shadowBlur, which is slow on phones
+    cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillText(E.name, VW / 2 + 2, y + 3);
+    cx.fillStyle = '#f2e8d6'; cx.fillText(E.name, VW / 2, y);
+    cx.font = `500 15px ${F}`; cx.fillStyle = '#b3a69a'; cx.fillText(E.when, VW / 2, y + 26);
     cx.textAlign = 'left'; cx.globalAlpha = 1;
   }
 });
