@@ -19,6 +19,7 @@ window.addEventListener('keydown', e => {
     if (k === 'enter' && !$('quizNext').classList.contains('hidden')) { e.preventDefault(); $('quizNext').click(); }
   }
   else if (state === 'title' && k === 'enter') startGame();
+  else if (state === 'story' && (k === 'enter' || k === ' ')) $('stGo').click();
 });
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => { keys.clear(); if (state === 'play') setPause(true); });
@@ -55,7 +56,7 @@ function padState() {
   return { mx, my, b };
 }
 function padMenuMove(dir) {
-  const box = state === 'card' ? $('cards') : state === 'pause' ? $('pauseUI') : state === 'end' ? $('endUI') : state === 'title' ? $('titleUI') : $('quizUI') || document;
+  const box = state === 'story' ? $('storyUI') : state === 'card' ? $('cards') : state === 'pause' ? $('pauseUI') : state === 'end' ? $('endUI') : state === 'title' ? $('titleUI') : $('quizUI') || document;
   const els = [...box.querySelectorAll('button:not([disabled])')].filter(e => e.offsetParent);
   if (!els.length) return;
   const i = els.indexOf(document.activeElement);
@@ -90,6 +91,21 @@ function toast(html, secs = 4) { const el = $('toast'); el.innerHTML = html; el.
 // ---------- UI ----------
 function formsHTML(merged) { return FORM_ORDER.map(([k, n]) => `<span class="${k === 'start' || merged.has(k) ? 'on' : ''}">${n}</span>`).join(''); }
 function resumePlay() { state = 'play'; if (isTouch) showTouch(); last = performance.now(); }
+
+// One short sheet at the start of every era: what changed, who you are now, what to do. Tap to go.
+function showStory(g) {
+  g.storyPending = false;
+  const E = ERAS[g.era];
+  state = 'story'; hideTouch(); toastT = 0; $('toast').style.opacity = 0;
+  $('stKick').textContent = T('Era {0} of {1}', g.era + 1, ERAS.length) + ' · ' + E.when;
+  $('stTitle').textContent = E.name;
+  $('stWhyL').textContent = T('What changed'); $('stYouL').textContent = T('You are'); $('stDoL').textContent = T('Your goal');
+  $('stWhy').textContent = E.why; $('stYou').textContent = E.you; $('stDo').textContent = E.todo;
+  $('stGo').textContent = T("Let's go");
+  $('storyUI').classList.remove('hidden');
+  setTimeout(() => $('stGo').focus({ preventScroll: true }), 50);
+}
+$('stGo').onclick = () => { $('storyUI').classList.add('hidden'); if (state === 'story') { resumePlay(); if (game) toast(`<b>${ERAS[game.era].todo}</b>`, 5); } };
 
 function showQuiz(q, tag, done) {
   if (!q) { done(true); return; }
@@ -165,7 +181,7 @@ function coach(g) {
 }
 function startGame(keepClassroom) {
   if (keepClassroom !== true && typeof classroom !== 'undefined') classroom.active = false;
-  ['titleUI', 'endUI', 'pauseUI', 'cardUI', 'scienceUI', 'quizUI', 'postBtn', 'classBox', 'classCsv'].forEach(id => $(id).classList.add('hidden'));
+  ['titleUI', 'endUI', 'pauseUI', 'cardUI', 'scienceUI', 'quizUI', 'storyUI', 'postBtn', 'classBox', 'classCsv'].forEach(id => $(id).classList.add('hidden'));
   game = new Game(); resumePlay();
   coach(game);
   try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
@@ -229,6 +245,7 @@ function adaptQuality(now) {
   if (frameTimes.length < 90) return;
   const median = frameTimes.sort((a, b) => a - b)[45];
   frameTimes.length = 0;
+  if (V3.on) { if (median > 22) V3.lower(); return; }
   if (median > 22 && renderScale > 1 && (window.devicePixelRatio || 1) > 1) { renderScale = Math.max(1, renderScale - 0.5); resize(); }
   else if (median > 22 && post.on) post.tooSlow();
 }
@@ -239,11 +256,14 @@ function frame(now) {
   if (window.__symSpeed) dt *= window.__symSpeed;
   adaptQuality(now);
   if (toastT > 0) { toastT -= Math.min(dt, 0.05); if (toastT <= 0) $('toast').style.opacity = 0; }
+  if (state === 'play' && game && game.storyPending) showStory(game);
   if (state === 'play' && game) {
     const steps = Math.ceil(dt / 0.034);
     for (let i = 0; i < steps && state === 'play'; i++) game.update(dt / steps);
   }
-  if (game && state !== 'title') game.draw(); else drawTitleBG(now / 1000);
+  if (game && state !== 'title') { if (V3.on) V3.leaveTitle(); game.draw(); }
+  else if (V3.on) { cx.clearRect(0, 0, VW, VH); V3.title(now / 1000); }
+  else drawTitleBG(now / 1000);
   if (post.on) post.render(game && state !== 'title' ? game : null, now);
   requestAnimationFrame(frame);
 }

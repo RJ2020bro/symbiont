@@ -9,6 +9,8 @@ let VW = 0, VH = 0;
 const COARSE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
 let renderScale = COARSE ? 1.5 : 2;
 const SAFE = { t: 0 };
+// Era story sheets. Automated test runs skip them unless they ask (window.__symStory).
+const STORY = !navigator.webdriver || !!window.__symStory;
 function readSafe() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px)'; document.body.appendChild(d); SAFE.t = d.offsetHeight || 0; d.remove(); }
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, renderScale);

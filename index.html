@@ -15,7 +15,8 @@
     --f:"Bricolage",ui-rounded,system-ui,sans-serif}
   html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:var(--f);color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none;-webkit-font-smoothing:antialiased}
   canvas{display:block;width:100vw;height:100vh}
-  .ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(13,7,9,.45)}
+  #c{position:fixed;inset:0;z-index:1}
+  .ui{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(13,7,9,.45)}
   .panel{pointer-events:auto;background:var(--sheet);border:1px solid var(--line);border-radius:22px;padding:26px 26px 22px;width:min(560px,92vw);max-height:86vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.55);text-align:left;box-sizing:border-box}
   h1{margin:0;font:800 clamp(64px,19vw,132px)/.86 var(--f);letter-spacing:-.055em;color:var(--ink);font-variation-settings:"opsz" 96}
   h2{margin:0 0 14px;font:750 27px/1.1 var(--f);letter-spacing:-.02em;color:var(--ink)}
@@ -56,6 +57,25 @@
   .opts button:disabled{cursor:default}
   .why{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:15.5px;line-height:1.5;color:var(--ink)}
   .why b{color:var(--gold)}
+  @media (pointer:coarse){.kbd{display:none}}
+  .story h2{font:800 30px/1.05 var(--f);letter-spacing:-.02em;margin:6px 0 14px}
+  .story dl{margin:0 0 18px;display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:baseline}
+  .story dt{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#a8998c;white-space:nowrap}
+  .story dd{margin:0;font-size:16.5px;line-height:1.42;color:var(--ink)}
+  .story .goal{color:var(--gold)} .story dd.goal{font-weight:700}
+  .story .play{width:100%}
+  @media (max-width:420px){.story dl{grid-template-columns:1fr;gap:2px}.story dd{margin-bottom:10px}}
+  #loader{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 50% 40%,#2a1a14 0%,#0d0709 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .6s ease;font-family:var(--f);color:var(--ink)}
+  #loader.gone{opacity:0;pointer-events:none}
+  .ld-cell{position:relative;width:96px;height:64px}
+  .ld-cell i{position:absolute;top:8px;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#dcfff4 0 8%,#5fd0b0 30%,#17483c 100%);box-shadow:0 0 0 2px rgba(220,255,244,.35),0 0 30px rgba(95,208,176,.35);animation:ldsplit 2.2s ease-in-out infinite}
+  .ld-cell i:first-child{left:24px}.ld-cell i:last-child{left:24px;animation-direction:alternate-reverse}
+  @keyframes ldsplit{0%,20%{transform:translateX(0) scale(1)}50%{transform:translateX(-22px) scale(.86)}80%,100%{transform:translateX(0) scale(1)}}
+  .ld-cell i:last-child{animation-name:ldsplit2}
+  @keyframes ldsplit2{0%,20%{transform:translateX(0) scale(1)}50%{transform:translateX(22px) scale(.86)}80%,100%{transform:translateX(0) scale(1)}}
+  .ld-word{font:800 44px/1 var(--f);letter-spacing:-.04em}
+  .ld-msg{font-size:15px;color:#b8a99b}
+  @media (prefers-reduced-motion:reduce){.ld-cell i{animation:none}}
   .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--lime)}
   .forms{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
   .forms span{font-size:13px;padding:4px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);color:var(--dim)}
@@ -97,6 +117,11 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 </script>
 </head>
 <body>
+<div id="loader" role="status" aria-live="polite">
+  <div class="ld-cell"><i></i><i></i></div>
+  <div class="ld-word">symbiont</div>
+  <div class="ld-msg" id="ldMsg">Growing the first cell…</div>
+</div>
 <canvas id="c"></canvas>
 
 <div class="ui" id="titleUI">
@@ -134,6 +159,19 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   </div>
 </div>
 
+<div class="ui hidden" id="storyUI">
+  <div class="panel story">
+    <div class="tag" id="stKick"></div>
+    <h2 id="stTitle"></h2>
+    <dl>
+      <dt id="stWhyL">What changed</dt><dd id="stWhy"></dd>
+      <dt id="stYouL">You are</dt><dd id="stYou"></dd>
+      <dt id="stDoL" class="goal">Your goal</dt><dd id="stDo" class="goal"></dd>
+    </dl>
+    <button id="stGo" class="play">Let's go</button>
+  </div>
+</div>
+
 <div class="ui hidden" id="quizUI">
   <div class="panel" style="max-width:min(600px,94vw)">
     <div class="tag" id="quizTag">Merge</div>
@@ -148,7 +186,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   <div class="panel">
     <h2 id="cardTitle">Mutation! Pick a trait</h2>
     <div class="cards" id="cards"></div>
-    <p class="small">Keys 1, 2, 3 also pick.</p>
+    <p class="small kbd">Keys 1, 2, 3 also pick.</p>
   </div>
 </div>
 
@@ -209,9 +247,21 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 <script src="js/data.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/game.js"></script>
+<script src="js/three.min.js"></script>
+<script src="js/view3d.js"></script>
 <script src="js/render.js"></script>
 <script src="js/post.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/classroom.js"></script>
+<script>
+// The loader stays up until the page, the font and the 3D scene are ready (at least 0.9 s so it never flickers).
+(() => {
+  const t0 = performance.now(), el = document.getElementById('loader');
+  const done = () => { const wait = Math.max(0, 900 - (performance.now() - t0)); setTimeout(() => { el.classList.add('gone'); setTimeout(() => el.remove(), 700); }, wait); };
+  const fonts = document.fonts && document.fonts.load ? document.fonts.load('800 44px "Bricolage"').catch(() => {}) : Promise.resolve();
+  const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise(r => addEventListener('load', r, { once: true }));
+  Promise.race([Promise.all([fonts, loaded]), new Promise(r => setTimeout(r, 6000))]).then(() => requestAnimationFrame(() => requestAnimationFrame(done)));
+})();
+</script>
 </body>
 </html>

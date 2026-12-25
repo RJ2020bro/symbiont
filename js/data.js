@@ -124,6 +124,20 @@ const ERAS = [
     text: 'Thirty trillion cells, each still carrying the mitochondrion from your first merge. One last partner: the bacteria in your gut.' },
 ];
 
+const ERA_STORY = [
+  ['Everything starts as hydrogen. Stars cook it into the carbon and oxygen that life is made of.', 'Star dust that will become the first cell.', 'Swim for a moment. One question takes you to Earth.'],
+  ['Earth has cooled and has oceans. Life has begun, but there is no oxygen yet.', 'A tiny archaeon: one simple cell.', 'Find the glowing bacterium and touch it. Answer right to take one of its genes.'],
+  ['Cyanobacteria learned to make food from sunlight. They give off oxygen, and to most cells it is poison.', 'An archaeon with a borrowed gene.', 'Hide in the dark mud when the oxygen wave comes. Merge with the bacterium that can breathe oxygen.'],
+  ['The bacterium you swallowed became a mitochondrion, a power plant inside you. Now big cells hunt each other.', 'The first eukaryote: a cell with a nucleus and mitochondria.', 'Take in a cyanobacterium so you can live on light.'],
+  ['So much greenhouse gas was used up that the whole planet froze over.', 'An alga that lives on sunlight.', 'Stay near the warm vents. Merge with your daughter cell to become many cells.'],
+  ['Many-celled life took off. Animals with eyes, shells and claws appear almost at once.', 'A colony of cells working as one body.', 'Survive the giant predator Anomalocaris.'],
+  ['Plants move onto land, but they need fungi to pull food out of rock and soil.', 'A small many-celled creature near the shore.', 'Partner with a root fungus.'],
+  ['Life has spread over every continent. Dinosaurs have ruled for 160 million years.', 'A small, quick mammal at their feet.', 'Outlast Tyrannosaurus.'],
+  ['An asteroid 10 km wide hits Mexico. Most dinosaurs die. Small survivors bounce back.', 'A small mammal trying to survive.', 'Stay out of the red circles until the dust settles.'],
+  ['Those small mammals became primates, then people. Every cell in you still carries that first mitochondrion.', 'A human, made of 30 trillion cells.', 'Make your last merge: the bacteria in your gut.']
+];
+ERAS.forEach((E, i) => { [E.why, E.you, E.todo] = ERA_STORY[i]; });
+
 const GATES = {
   hgt: { partner: 'Gene-sharing bacterium', goal: 'a gene-sharing bacterium', color: '#ffd98a', form: 'Archaeon with a borrowed gene', short: 'Gene',
     gain: 'You picked up the catalase gene. Oxygen hurts you half as much, and you gain 2 health.',

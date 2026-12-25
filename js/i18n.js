@@ -22,7 +22,7 @@ const ES_UI = {
   'Earth forms from that dust 4.54 billion years ago. Oceans settle within a few hundred million years.': 'La Tierra se forma de ese polvo hace 4540 millones de años. Los océanos aparecen unos cientos de millones de años después.',
   'By 3.7 billion years ago, the oceans hold the first cells. One of them is you.': 'Hace 3700 millones de años, los océanos ya tienen las primeras células. Una de ellas eres tú.',
   'Merge: {0}': 'Fusión: {0}', 'Memory check': 'Repaso', 'Before you move on': 'Antes de seguir',
-  'Health': 'Salud', 'ATP': 'ATP', 'ATP: locked': 'ATP: bloqueado', 'ATP (needs a mitochondrion)': 'ATP (necesitas una mitocondria)',
+  'YOU': 'TÚ', 'Era {0} of {1}': 'Era {0} de {1}', 'What changed': 'Qué cambió', 'You are': 'Eres', 'Your goal': 'Tu meta', "Let's go": 'Vamos', 'Health': 'Salud', 'ATP': 'ATP', 'ATP: locked': 'ATP: bloqueado', 'ATP (needs a mitochondrion)': 'ATP (necesitas una mitocondria)',
   'ready': 'listo', 'Spores': 'Esporas', 'Dash': 'Impulso', 'Knowledge': 'Saber', 'right': 'bien',
   'Find {0}': 'Busca {0}', 'Merged: {0} ✓': 'Fusión: {0} ✓', 'Survive {0}': 'Sobrevive a {0}',
   'Dodge the falling debris': 'Esquiva los escombros', 'Swim through time': 'Nada a través del tiempo', 'Form: {0}': 'Forma: {0}',
@@ -140,6 +140,18 @@ const ES_Q = [
 ];
 
 const ES_DATA = {
+  story: [
+    ['Todo empieza como hidrógeno. Las estrellas lo cocinan en el carbono y el oxígeno de los que está hecha la vida.', 'Polvo de estrellas que será la primera célula.', 'Nada un momento. Una pregunta te lleva a la Tierra.'],
+    ['La Tierra se enfrió y tiene océanos. La vida ya empezó, pero aún no hay oxígeno.', 'Una pequeña arquea: una célula simple.', 'Busca la bacteria brillante y tócala. Responde bien para tomar uno de sus genes.'],
+    ['Las cianobacterias aprendieron a fabricar alimento con la luz. Sueltan oxígeno, y para casi todas las células es veneno.', 'Una arquea con un gen prestado.', 'Escóndete en el lodo oscuro cuando llegue la ola de oxígeno. Fusiónate con la bacteria que respira oxígeno.'],
+    ['La bacteria que tragaste se volvió una mitocondria, una central de energía dentro de ti. Ahora las células grandes se cazan entre sí.', 'El primer eucariota: una célula con núcleo y mitocondrias.', 'Engulle una cianobacteria para vivir de la luz.'],
+    ['Se gastó tanto gas de efecto invernadero que todo el planeta se congeló.', 'Un alga que vive de la luz del sol.', 'Quédate cerca de las fuentes cálidas. Fusiónate con tu célula hija para ser muchas células.'],
+    ['La vida de muchas células despegó. Aparecen casi de golpe animales con ojos, conchas y garras.', 'Una colonia de células que funciona como un solo cuerpo.', 'Sobrevive al depredador gigante Anomalocaris.'],
+    ['Las plantas salen a tierra, pero necesitan hongos para sacar alimento de la roca y el suelo.', 'Una pequeña criatura de muchas células cerca de la orilla.', 'Asóciate con un hongo de raíz.'],
+    ['La vida cubre todos los continentes. Los dinosaurios llevan 160 millones de años al mando.', 'Un mamífero pequeño y rápido a sus pies.', 'Resiste a Tyrannosaurus.'],
+    ['Un asteroide de 10 km choca contra México. Casi todos los dinosaurios mueren. Los pequeños sobrevivientes se recuperan.', 'Un pequeño mamífero que intenta sobrevivir.', 'Evita los círculos rojos hasta que se asiente el polvo.'],
+    ['Esos pequeños mamíferos se volvieron primates y luego personas. Cada célula tuya aún lleva aquella primera mitocondria.', 'Un ser humano, hecho de 30 billones de células.', 'Haz tu última fusión: las bacterias de tu intestino.'],
+  ],
   eras: [
     ['Desde el Big Bang', 'hace 13 800 millones de años', 'El hidrógeno del Big Bang forma estrellas. Ellas forjan carbono y oxígeno, explotan y siembran mundos nuevos. La Tierra se forma hace 4540 millones de años. Nada.'],
     ['El océano arcaico', 'hace 3500 millones de años', 'Eres una pequeña arquea en un mar rico en hierro y sin oxígeno. Busca la bacteria brillante y tómale un gen.'],
@@ -187,7 +199,7 @@ const ES_DATA = {
 const ES_DOM = {
   '#tKick': '13.800 millones de años · unos 5 minutos',
   '#tPitch': 'Empieza como una célula. Fusiónate con otros seres para evolucionar, del primer océano a las bacterias que llevas dentro.',
-  '#tFrom': 'Big Bang', '#tTo': 'Hoy',
+  '#tFrom': 'Big Bang', '#tTo': 'Hoy', '#ldMsg': 'Creciendo la primera célula…',
   '#startBtn': 'Jugar', '#howBtn': 'La ciencia', '#classBtn': 'Clase', '#setBtn': 'Ajustes', '#pSetBtn': 'Ajustes',
   '#scienceUI h2': 'La ciencia detrás de Symbiont',
   '#scienceUI .notes': '<li><b>Endosimbiosis.</b> Las mitocondrias y los cloroplastos fueron bacterias libres. Otras células las engulleron y se quedaron. Lynn Margulis lo defendió en 1967, y el ADN lo confirmó después.</li><li><b>El anfitrión era una arquea.</b> Los genomas señalan a las arqueas de Asgard como los parientes vivos más cercanos de la célula que engulló la primera mitocondria.</li><li><b>El oxígeno fue primero un desastre.</b> Cuando las cianobacterias llenaron el aire de oxígeno hace unos 2400 millones de años, envenenó a muchos microbios. Ganaron las células que podían usarlo.</li><li><b>La Tierra bola de nieve.</b> Hace unos 700 millones de años el hielo quizá cubrió casi todo el planeta. La vida resistió cerca de fuentes termales y hielo delgado.</li><li><b>Muchas células, un cuerpo.</b> La vida multicelular evolucionó muchas veces por separado, a menudo con células hijas que se quedaban pegadas.</li><li><b>La explosión cámbrica.</b> Hace unos 540 millones de años aparecen en los fósiles casi todos los grandes grupos de animales, con depredadores como Anomalocaris.</li><li><b>Tierra, dinosaurios y asteroide.</b> Las plantas y los hongos colonizaron la tierra; los dinosaurios dominaron 165 millones de años, hasta que un asteroide acabó con ellos hace 66 millones. Los mamíferos pequeños sobrevivieron.</li>',
@@ -204,6 +216,7 @@ function applyLang() {
   if (LANG !== 'es') return;
   if (ES_Q.length === QUESTIONS.length) ES_Q.forEach(([t, q, a, why], i) => { const Q = QUESTIONS[i]; if (Q.t !== t) return; Q.q = q; Q.a = a; Q.why = why; });
   ES_DATA.eras.forEach(([name, when, text], i) => { if (ERAS[i]) Object.assign(ERAS[i], { name, when, text }); });
+  ES_DATA.story.forEach(([why, you, todo], i) => { if (ERAS[i]) Object.assign(ERAS[i], { why, you, todo }); });
   for (const [k, [partner, goal, form, short, gain]] of Object.entries(ES_DATA.gates)) if (GATES[k]) Object.assign(GATES[k], { partner, goal, form, short, gain });
   Object.assign(TOPIC_NAMES, ES_DATA.topics);
   FORM_ORDER.forEach(f => { if (ES_DATA.forms[f[0]]) f[1] = ES_DATA.forms[f[0]]; });

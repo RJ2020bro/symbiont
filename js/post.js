@@ -5,7 +5,7 @@
 'use strict';
 const post = (() => {
   const P = { on: false };
-  if (REDUCED_MOTION) return P;
+  if (REDUCED_MOTION || V3.on) return P;
   const gc = document.createElement('canvas');
   gc.id = 'gl'; gc.setAttribute('aria-hidden', 'true');
   gc.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0';

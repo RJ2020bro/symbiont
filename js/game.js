@@ -35,7 +35,7 @@ class Game {
   note(key, html) { if (this.seen.has(key)) return; this.seen.add(key); toast(html, 5); }
 
   startEra(i) {
-    this.era = i; this.eraT = 0; this.eraCard = 3.2; this.wave = null; this.waveT = 14; this.nagged = false; this.leaving = false; this.meteors = []; this.meteorT = 2.5; this.boss = null; this.enemies = (this.enemies || []).filter(e => !e.isBoss);
+    this.era = i; this.eraT = 0; this.eraCard = STORY ? 0 : 3.2; this.storyPending = STORY; this.wave = null; this.waveT = 14; this.nagged = false; this.leaving = false; this.meteors = []; this.meteorT = 2.5; this.boss = null; this.enemies = (this.enemies || []).filter(e => !e.isBoss);
     const E = ERAS[i];
     this.zones = [];
     const n = E.zones === 'vent' ? 3 : 5;
@@ -45,7 +45,7 @@ class Game {
       this.zones.push(z);
     }
     this.partner = null; this.partnerT = E.gate ? 8 : 0;
-    toast(E.text, 6);
+    if (!STORY) toast(E.text, 6);
     if (E.boss) this.spawnBoss(E.boss);
     if (E.calm) this.cosmicT = 0;
     if (i > 0) sfx.era();

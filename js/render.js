@@ -3,6 +3,7 @@
 Object.assign(Game.prototype, {
   // ---------- drawing ----------
   draw() {
+    if (V3.on) { cx.clearRect(0, 0, VW, VH); V3.render(this); this.drawOverlay3(); this.drawHUD(); return; }
     const p = this.p, c = this.cam, E = ERAS[this.era];
     const sh = REDUCED_MOTION ? 0 : c.shake; // honour the OS "reduce motion" setting
     const sx = sh ? rand(-sh, sh) : 0, sy = sh ? rand(-sh, sh) : 0;
@@ -111,6 +112,22 @@ Object.assign(Game.prototype, {
     cx.globalAlpha = 1;
     cx.restore();
     this.drawHUD();
+  },
+
+  // Over the 3D view: things that read best flat (aim lines, small health bars, floating text, wave warning).
+  drawOverlay3() {
+    const S = V3.toScreen;
+    // a soft dark band behind the HUD so its text always reads over bright water
+    const hg = cx.createLinearGradient(0, 0, 0, 120 + SAFE.t); hg.addColorStop(0, 'rgba(8,5,7,.72)'); hg.addColorStop(1, 'rgba(8,5,7,0)'); cx.fillStyle = hg; cx.fillRect(0, 0, VW, 120 + SAFE.t);
+    for (const e of this.enemies) {
+      if (e.mode === 'aim') { const a = e.isBoss ? (e.face || 0) : Math.atan2(e.vy, e.vx), s0 = S(e.x + Math.cos(a) * e.r * 1.2, e.y + Math.sin(a) * e.r * 1.2), s1 = S(e.x + Math.cos(a) * (e.r + 460), e.y + Math.sin(a) * (e.r + 460));
+        cx.strokeStyle = 'rgba(255,90,60,.6)'; cx.lineWidth = 3; cx.setLineDash([12, 10]); cx.beginPath(); cx.moveTo(s0.x, s0.y); cx.lineTo(s1.x, s1.y); cx.stroke(); cx.setLineDash([]); }
+      if (!e.isBoss && e.hp < e.maxHp) { const s = S(e.x, e.y, e.r + 14); cx.fillStyle = 'rgba(0,0,0,.5)'; cx.fillRect(s.x - 12, s.y, 24, 3); cx.fillStyle = '#ff6f91'; cx.fillRect(s.x - 12, s.y, 24 * e.hp / e.maxHp, 3); }
+    }
+    for (const f of this.fx) if (f.text) { const s = S(f.x, f.y, 20); cx.globalAlpha = f.life / f.max; cx.fillStyle = f.c; cx.font = '700 17px "Bricolage",system-ui,sans-serif'; cx.textAlign = 'center'; cx.fillText(f.text, s.x, s.y); cx.textAlign = 'left'; cx.globalAlpha = 1; }
+    if (this.wave && this.wave.warn > 0) { cx.fillStyle = `rgba(160,230,255,${0.15 + 0.15 * Math.sin(this.t * 12)})`; cx.fillRect(this.wave.dir > 0 ? 0 : VW - 40, 0, 40, VH); }
+    // first seconds of the run: point out which cell is you
+    if (this.era <= 1 && this.eraT < 7 && this.p.sporeT <= 0) { const s = S(this.p.x, this.p.y, this.p.r + 26); cx.globalAlpha = Math.min(1, (7 - this.eraT) / 1.5); cx.font = '700 13px "Bricolage",system-ui,sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#f2e8d6'; cx.fillText(T('YOU'), s.x, s.y - 16); cx.beginPath(); cx.moveTo(s.x - 6, s.y - 10); cx.lineTo(s.x + 6, s.y - 10); cx.lineTo(s.x, s.y - 3); cx.fill(); cx.textAlign = 'left'; cx.globalAlpha = 1; }
   },
 
   drawPlayer() {
