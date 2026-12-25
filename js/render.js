@@ -247,7 +247,7 @@ Object.assign(Game.prototype, {
       pointAt(b, '#ff6f91');
     }
     this.drawCine();
-    if (this.eraCard > 0) this.drawEraCard();
+    if (this.eraCard > 0 && state !== 'card') this.drawEraCard();
     if (touch.active) {
       cx.strokeStyle = 'rgba(242,232,214,.28)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(touch.sx, touch.sy, 44, 0, TAU); cx.stroke();
       cx.fillStyle = 'rgba(242,232,214,.22)'; cx.beginPath(); cx.arc(touch.x, touch.y, 24, 0, TAU); cx.fill();

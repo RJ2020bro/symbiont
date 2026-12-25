@@ -188,17 +188,24 @@ const V3 = (() => {
     const a = C(E.bg[0]), b = C(E.bg[1]);
     R.setClearColor(b); scene.fog.color.copy(b);
     hemi.color.copy(a).lerp(C('#ffffff'), 0.7); hemi.groundColor.copy(b).lerp(C('#000000'), 0.2);
+    // each era has its own drifting matter: stars, iron dust, plankton, snow, pollen, ash and embers
+    const M = MOTES[ERAS.indexOf(E)] || ['#fff2e0', 5, 0.5];
+    motes.material.color.set(M[0]); motes.material.size = M[1]; motes.material.opacity = M[2];
   }
+  const MOTES = [['#cfc6ff', 4, 0.7], ['#ffcf9e', 5, 0.5], ['#fff0d8', 5, 0.45], ['#b9ffb0', 7, 0.55], ['#ffffff', 10, 0.75],
+    ['#bfe4ff', 6, 0.5], ['#efe0a0', 6, 0.55], ['#ffd590', 5, 0.45], ['#ff8a3a', 8, 0.85], ['#ffc8c8', 6, 0.5]];
+  // phones see the world closer, so cells and threats are big enough to read
+  const BASE_ZOOM = Math.min(innerWidth, innerHeight) < 600 ? 0.74 : 1;
 
   V.render = function (g) {
     const t = g.t, p = g.p, E = ERAS[g.era];
     if (g.era !== lastEra) { lastEra = g.era; eraLook(E); }
     const sh = REDUCED_MOTION ? 0 : g.cam.shake, sx = sh ? rand(-sh, sh) : 0, sy = sh ? rand(-sh, sh) : 0;
     // merge moment: the camera swoops low over your cell while the partner spirals in
-    let zoom = 1, tilt = TILT, cx0 = g.cam.x, cy0 = g.cam.y;
-    if (g.cine) { const k = g.cine.t / g.cine.max, e = Math.sin(Math.min(1, k * 1.15) * Math.PI); zoom = 1 - 0.62 * e; tilt = TILT + 0.5 * e; cx0 += (p.x - cx0) * e; cy0 += (p.y - cy0) * e; }
+    let zoom = BASE_ZOOM, tilt = TILT, cx0 = g.cam.x, cy0 = g.cam.y;
+    if (g.cine) { const k = g.cine.t / g.cine.max, e = Math.sin(Math.min(1, k * 1.15) * Math.PI); zoom = BASE_ZOOM * (1 - 0.62 * e); tilt = TILT + 0.5 * e; cx0 += (p.x - cx0) * e; cy0 += (p.y - cy0) * e; }
     aimCamera(cx0 + sx, cy0 + sy, zoom, tilt);
-    floorU.uT.value = t; motes.rotation.y = 0;
+    floorU.uT.value = t; motes.rotation.y = 0; motes.position.x = Math.sin(t * 0.07) * 40; motes.position.z = Math.sin(t * (g.era === 4 || g.era === 8 ? 0.16 : 0.05)) * 60;
     for (const m of cellMats.values()) m.uniforms.uT.value = t;
     resetPools(); shadows.count = shots.count = orbs.count = sparks.count = 0;
 
