@@ -17,7 +17,7 @@ const V3 = (() => {
   el.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block';
   document.body.insertBefore(el, document.body.firstChild);
   R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
-  V.pr = Math.min(window.devicePixelRatio || 1, COARSE ? 1.5 : 2);
+  V.pr = Math.min(window.devicePixelRatio || 1, COARSE ? 1.25 : 2);
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(34, 1, 10, 6000);
   const TILT = 0.4, FLOOR = -110, C = h => new THREE.Color(h);
@@ -26,7 +26,7 @@ const V3 = (() => {
   const sun = new THREE.DirectionalLight(0xfff2dd, 1.3); sun.position.set(-0.5, 1, -0.35); scene.add(sun);
   function size() { R.setPixelRatio(V.pr); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
   addEventListener('resize', size); size();
-  V.lower = () => { if (V.pr <= 1) return false; V.pr = Math.max(1, V.pr - 0.25); size(); return true; };
+  V.lower = () => { if (V.pr <= 0.75) return false; V.pr = Math.max(0.75, V.pr - 0.25); size(); return true; };
 
   // ---------- materials ----------
   // Living membrane: wrap lighting, a bright rim where the surface turns away (fresnel), a darker
@@ -76,7 +76,7 @@ const V3 = (() => {
     fragmentShader: `uniform vec3 uA,uB;uniform float uT;uniform vec2 uW;varying vec2 vP;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      float cau(vec2 p,float t){float c=0.;for(int k=0;k<3;k++){p=p*1.6+vec2(sin(t*.7+p.y),cos(t*.6+p.x));c+=abs(sin(p.x)*sin(p.y));}return pow(1.-c/3.,6.);}
+      float cau(vec2 p,float t){float c=0.;for(int k=0;k<2;k++){p=p*1.6+vec2(sin(t*.7+p.y),cos(t*.6+p.x));c+=abs(sin(p.x)*sin(p.y));}return pow(1.-c/2.,6.);}
       void main(){vec2 q=vP/uW;float r=length(q-.5)*1.25;vec3 c=mix(uA*1.25,uB,smoothstep(.0,.95,r));
         float g=n(vP*.004)*.6+n(vP*.013)*.4;c*=.75+.5*g;c+=uA*cau(vP*.006,uT*.6)*.9;
         float edge=max(max(-q.x,q.x-1.),max(-q.y,q.y-1.));c*=1.-smoothstep(0.,.06,edge)*.6;gl_FragColor=vec4(c,1.);}`}));
@@ -87,7 +87,7 @@ const V3 = (() => {
   scene.add(border);
 
   // ---------- motes: plankton and dust at every depth ----------
-  const MN = COARSE ? 420 : 700, mp = new Float32Array(MN * 3);
+  const MN = COARSE ? 220 : 700, mp = new Float32Array(MN * 3);
   for (let i = 0; i < MN; i++) { mp[i * 3] = Math.random() * (WORLD.w + 800) - 400; mp[i * 3 + 1] = FLOOR + Math.random() * 420; mp[i * 3 + 2] = Math.random() * (WORLD.h + 800) - 400; }
   const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
   const motes = new THREE.Points(mg, new THREE.PointsMaterial({ size: 5, map: radialTex('rgba(255,240,220,1)', 'rgba(255,240,220,0)', 32), transparent: true, opacity: 0.5, depthWrite: false, color: 0xfff2e0 }));
@@ -263,7 +263,7 @@ const V3 = (() => {
     for (const e of g.enemies) {
       const m = take('en' + e.kind, () => mkEnemy(e.kind)), k = ENEMY_KINDS[e.kind];
       const a = e.isBoss ? (e.face || 0) : Math.atan2(e.vy, e.vx);
-      m.position.set(e.x, e.isBoss ? 6 : 0, e.y); m.rotation.set(0, -a, 0);
+      m.position.set(e.x, e.isBoss ? 6 : 0, e.y); m.rotation.set(0, -a, 0); m.scale.setScalar(1);
       const R0 = e.r;
       if (e.kind === 'rival' || e.kind === 'bdello') {
         m.body.scale.set(R0 * (e.kind === 'bdello' ? 1.1 : 1.2), R0 * 0.62, R0 * 0.62);
@@ -273,8 +273,7 @@ const V3 = (() => {
       else if (e.kind === 'raptor' || e.kind === 'rex') { m.scale.setScalar(R0); const st = Math.sin(t * (e.kind === 'rex' ? 7 : 14) + e.wob) * 0.25; m.legs[0].position.x = -0.1 + st; m.legs[1].position.x = -0.1 - st; m.tail.rotation.y = Math.sin(t * 3) * 0.25; }
       else if (e.kind === 'boss') { m.scale.setScalar(R0); m.segs.forEach((s, i) => { const w = 0.55 - Math.abs(i - 2.5) * 0.04; s.position.set(0.6 - i * 0.22, 0, 0); s.scale.set(0.16, 0.12, w); s.children.forEach(f => { f.rotation.x = f.userData.s * (0.3 + Math.sin(t * 6 - i * 0.7) * 0.35); }); });
         m.arms.forEach(arm => { const s = arm.userData.s, curl = e.mode === 'charge' ? 0.2 : 0.6 + Math.sin(t * 4) * 0.2; let px = 0.8, pz = s * 0.14, ang = s * 0.2; arm.children.forEach(kn => { ang += s * curl * 0.4; px += Math.cos(ang) * 0.19; pz += Math.sin(ang) * 0.19; kn.position.set(px, 0, pz); }); }); }
-      // hit flash
-      const flash = e.hit > 0 ? Math.min(1, e.hit * 6) : 0; m.traverse(o => { if (o.material && o.material.uniforms && o.material.uniforms.uFlash) { if (flash && !o.userData.fm) { o.userData.base = o.material; o.material = o.material.clone(); o.userData.fm = true; } if (o.userData.fm) { o.material.uniforms.uFlash.value = flash * 0.55; o.material.uniforms.uT.value = t; if (!flash) { o.material.dispose(); o.material = o.userData.base; o.userData.fm = false; } } } });
+      if (e.hit > 0) m.scale.multiplyScalar(1 + e.hit * 1.2);
       shadow(e.x, e.y, R0 * (e.isBoss ? 1.6 : 1), e.isBoss ? 6 : 0);
     }
     for (const s of g.shots) put(shots, s.x, 0, s.y, s.r * 1.1, s.r * 1.1, s.r * 1.1, s.c);

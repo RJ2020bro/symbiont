@@ -232,7 +232,14 @@ Object.assign(Game.prototype, {
       const pu = 1 + 0.15 * Math.sin(this.t * 6); cx.fillStyle = col; cx.beginPath(); cx.moveTo(ax + Math.cos(a) * 20 * pu, ay + Math.sin(a) * 20 * pu);
       cx.lineTo(ax + Math.cos(a + 2.5) * 16 * pu, ay + Math.sin(a + 2.5) * 16 * pu); cx.lineTo(ax + Math.cos(a - 2.5) * 16 * pu, ay + Math.sin(a - 2.5) * 16 * pu); cx.fill();
     };
-    if (this.partner) pointAt(this.partner, GATES[this.partner.gate].color);
+    if (this.partner && !this.cine) {
+      // a soft dotted trail from you to the microbe you need, so the goal is always one look away
+      const S = V3.on ? V3.toScreen : (x, y) => ({ x: x - this.cam.x + VW / 2, y: y - this.cam.y + VH / 2 });
+      const a = S(this.p.x, this.p.y), b = S(this.partner.x, this.partner.y), L = Math.hypot(b.x - a.x, b.y - a.y);
+      if (L > 60) { cx.fillStyle = GATES[this.partner.gate].color; const n = Math.min(14, L / 26 | 0), off = (this.t * 1.5) % 1;
+        for (let i = 1; i < n; i++) { const k = (i + off) / n; cx.globalAlpha = 0.55 * Math.sin(k * Math.PI); cx.beginPath(); cx.arc(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, 2.6, 0, TAU); cx.fill(); } cx.globalAlpha = 1; }
+      pointAt(this.partner, GATES[this.partner.gate].color);
+    }
     if (this.boss && !this.boss.dead) {
       const b = this.boss, w = Math.min(420, VW - 64), y = ty + 62;
       cx.fillStyle = 'rgba(242,232,214,.12)'; rrect((VW - w) / 2, y, w, 6, 3); cx.fill();
@@ -242,7 +249,7 @@ Object.assign(Game.prototype, {
     this.drawCine();
     if (this.eraCard > 0) this.drawEraCard();
     if (touch.active) {
-      cx.strokeStyle = 'rgba(242,232,214,.28)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(touch.sx, touch.sy, 60, 0, TAU); cx.stroke();
+      cx.strokeStyle = 'rgba(242,232,214,.28)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(touch.sx, touch.sy, 44, 0, TAU); cx.stroke();
       cx.fillStyle = 'rgba(242,232,214,.22)'; cx.beginPath(); cx.arc(touch.x, touch.y, 24, 0, TAU); cx.fill();
     }
   },

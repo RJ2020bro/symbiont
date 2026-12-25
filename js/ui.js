@@ -32,7 +32,7 @@ cv.addEventListener('touchmove', e => {
   for (const t of e.changedTouches) if (t.identifier === touch.id) {
     touch.x = t.clientX; touch.y = t.clientY;
     const dx = touch.x - touch.sx, dy = touch.y - touch.sy, d = Math.hypot(dx, dy);
-    if (d > 70) { touch.sx = touch.x - dx / d * 70; touch.sy = touch.y - dy / d * 70; }
+    if (d > 44) { touch.sx = touch.x - dx / d * 44; touch.sy = touch.y - dy / d * 44; }
   }
   e.preventDefault();
 }, { passive: false });
@@ -82,7 +82,7 @@ function padPoll(t) {
 }
 addEventListener('gamepadconnected', () => { if (!pad.on) { pad.on = true; requestAnimationFrame(padPoll); toast(T('Controller connected. Stick moves, A dashes, X pulses, Start pauses.'), 4); } });
 addEventListener('gamepaddisconnected', () => { if (!navigator.getGamepads || ![...navigator.getGamepads()].some(Boolean)) pad.on = false; });
-function showTouch() { if (state === 'play') { $('bDash').classList.remove('hidden'); $('bPulse').classList.remove('hidden'); $('bPause').classList.remove('hidden'); } }
+function showTouch() { if (state === 'play') { $('bDash').classList.remove('hidden'); $('bPulse').classList.toggle('hidden', !(game && game.p.mito)); $('bPause').classList.remove('hidden'); } }
 function hideTouch() { $('bDash').classList.add('hidden'); $('bPulse').classList.add('hidden'); $('bPause').classList.add('hidden'); }
 
 let toastT = 0;
@@ -90,7 +90,7 @@ function toast(html, secs = 4) { const el = $('toast'); el.innerHTML = html; el.
 
 // ---------- UI ----------
 function formsHTML(merged) { return FORM_ORDER.map(([k, n]) => `<span class="${k === 'start' || merged.has(k) ? 'on' : ''}">${n}</span>`).join(''); }
-function resumePlay() { state = 'play'; if (isTouch) showTouch(); last = performance.now(); }
+function resumePlay() { touch.active = false; state = 'play'; if (isTouch) showTouch(); last = performance.now(); }
 
 // One short sheet at the start of every era: what changed, who you are now, what to do. Tap to go.
 function showStory(g) {

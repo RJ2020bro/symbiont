@@ -180,7 +180,7 @@ class Game {
     if (keys.has('s') || keys.has('arrowdown')) my += 1;
     if (touch.active) {
       const dx = touch.x - touch.sx, dy = touch.y - touch.sy, d = Math.hypot(dx, dy);
-      if (d > 8) { const s = Math.min(1, d / 60); mx = dx / d * s; my = dy / d * s; }
+      if (d > 5) { const s = Math.min(1, d / 26); mx = dx / d * s; my = dy / d * s; }
     }
     if (pad.on) { const s = padState(); if (s && (s.mx || s.my)) { mx = s.mx; my = s.my; } }
     if (window.__symBot) { const b = window.__symBot(this); mx = b.mx; my = b.my; }
@@ -193,7 +193,7 @@ class Game {
   hurtPlayer(dmg, from) {
     const p = this.p;
     if (p.inv > 0 || p.sporeT > 0 || state !== 'play') return;
-    p.hp -= dmg * p.armor; p.inv = 0.8; this.cam.shake = 8; sfx.hurt(); buzz(30); this.freeze = Math.max(this.freeze || 0, 0.07); this.hurtFlash = 0.4;
+    p.hp -= dmg * p.armor; p.inv = 0.8; this.cam.shake = 8; sfx.hurt(); buzz(30); this.freeze = Math.max(this.freeze || 0, 0.04); this.hurtFlash = 0.4;
     if (from) { const d = Math.hypot(p.x - from.x, p.y - from.y) || 1; p.vx += (p.x - from.x) / d * 320; p.vy += (p.y - from.y) / d * 320; }
     if (p.hp <= 0) {
       if (p.spores > 0) {
@@ -208,7 +208,7 @@ class Game {
     if (e.dead) return;
     e.hp -= dmg; e.hit = 0.12;
     if (e.hp <= 0) {
-      e.dead = true; this.kills++; sfx.kill(); this.freeze = Math.max(this.freeze || 0, e.isBoss ? 0.3 : 0.03);
+      e.dead = true; this.kills++; sfx.kill(); if (e.isBoss) this.freeze = 0.3;
       for (let i = 0; i < 12; i++) this.fx.push({ x: e.x, y: e.y, vx: rand(-140, 140), vy: rand(-140, 140), life: 0.5, max: 0.5, c: ENEMY_KINDS[e.kind].color, r: rand(2, 5) });
       for (let i = 0; i < ENEMY_KINDS[e.kind].xp; i++) this.orbs.push({ x: e.x + rand(-10, 10), y: e.y + rand(-10, 10), t: 0 });
       if (e.isBoss) { achieve(e.kind === 'rex' ? 'ACH_TYRANNOSAURUS' : 'ACH_ANOMALOCARIS'); this.bossDead = true; this.cam.shake = 20; this.nextT = 1.6; toast(T('<b>{0} is down.</b> Time moves on.', ENEMY_KINDS[e.kind].name), 2.5); }
@@ -327,10 +327,10 @@ class Game {
 
     // ---- spawning
     this.spawnT -= dt;
-    const cap = E.calm ? 0 : 24 + this.tier() * 6;
+    const cap = E.calm ? 0 : 12 + this.tier() * 5;
     if (this.spawnT <= 0 && this.enemies.length < cap) {
       const pressure = Math.min(this.eraT / this.eraLen(), 1.4);
-      this.spawnT = Math.max(0.4, 1.5 - this.tier() * 0.2 - pressure * 0.35) * (this.boss && !this.boss.dead ? 1.8 : 1);
+      this.spawnT = Math.max(0.55, 2 - this.tier() * 0.25 - pressure * 0.35) * (this.boss && !this.boss.dead ? 1.8 : 1);
       if (this.t > 4) {
         const r = Math.random();
         let kind = 'rival';
