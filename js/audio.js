@@ -1,4 +1,4 @@
-// WebAudio synth for effects and a quiet per-era ambience (no audio files).
+// WebAudio synth for sound effects; recorded music tracks (CC0, see CREDITS.md).
 'use strict';
 // ---------- audio ----------
 // Everything goes through one bus: effects -> soft echo -> compressor -> speakers.
@@ -18,7 +18,7 @@ function audio() {
   return actx;
 }
 // iOS keeps audio suspended until a touch, so wake it on the first one
-['touchend', 'pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { try { audio(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }, { passive: true }));
+['touchend', 'pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { try { audio(); if (actx.state === 'suspended') actx.resume(); if (!mus.key && typeof state !== 'undefined' && state === 'title' && !muted) playMusic('title'); } catch (e) {} }, { passive: true }));
 
 const lastAt = {};
 function beep(freq, dur, type = 'sine', vol = 0.08, slide = 0, key) {
@@ -44,25 +44,32 @@ function noise(dur, freq, vol, q = 1) {
     s.connect(f); f.connect(g); g.connect(bus); s.start(t); s.stop(t + dur + 0.02);
   } catch (e) {}
 }
-// Ambience: two detuned low tones and filtered noise, retuned for each era. Very quiet.
-const ERA_TONE = [55, 41.2, 36.7, 49, 61.7, 46.2, 51.9, 38.9, 32.7, 43.7];
-function setAmbience(era) {
+// Music: recorded tracks by real composers, all dedicated to the public domain (CC0) via FreePD. See CREDITS.md.
+// Two <audio> elements cross-fade through Web Audio gains (iOS ignores element.volume).
+const TRACKS = { title: 'music/sym-title.mp3', early: 'music/sym-early.mp3', late: 'music/sym-late.mp3' };
+const mus = { cur: null, key: '', decks: [] };
+function musDeck() {
+  const el = new Audio(); el.loop = true; el.preload = 'none'; el.setAttribute('playsinline', '');
+  const d = { el, g: null };
+  try { audio(); const src = actx.createMediaElementSource(el); d.g = actx.createGain(); d.g.gain.value = 0; src.connect(d.g); d.g.connect(actx.destination); } catch (e) {}
+  return d;
+}
+function playMusic(key) {
   try {
     audio();
-    const t = actx.currentTime, f0 = ERA_TONE[era % ERA_TONE.length];
-    if (!amb) {
-      amb = { g: actx.createGain(), o1: actx.createOscillator(), o2: actx.createOscillator(), n: actx.createBufferSource(), nf: actx.createBiquadFilter() };
-      amb.g.gain.value = 0; amb.o1.type = 'sine'; amb.o2.type = 'triangle';
-      amb.n.buffer = noiseBuf; amb.n.loop = true; amb.nf.type = 'lowpass'; amb.nf.frequency.value = 380;
-      const ng = actx.createGain(); ng.gain.value = 0.35;
-      amb.o1.connect(amb.g); amb.o2.connect(amb.g); amb.n.connect(amb.nf); amb.nf.connect(ng); ng.connect(amb.g); amb.g.connect(bus);
-      amb.o1.start(); amb.o2.start(); amb.n.start();
-    }
-    amb.o1.frequency.setTargetAtTime(f0, t, 1.2); amb.o2.frequency.setTargetAtTime(f0 * 1.503, t, 1.2);
-    amb.g.gain.setTargetAtTime(muted ? 0 : 0.035 * PREFS.vol, t, 0.8);
+    if (!mus.decks.length) mus.decks = [musDeck(), musDeck()];
+    const vol = muted ? 0 : 0.55 * PREFS.vol, t = actx.currentTime;
+    if (key === mus.key && mus.cur) { if (mus.cur.g) mus.cur.g.gain.setTargetAtTime(vol, t, 0.3); return; }
+    const old = mus.cur, nxt = mus.decks[0] === old ? mus.decks[1] : mus.decks[0];
+    mus.key = key; mus.cur = nxt;
+    if (nxt.el.src.indexOf(TRACKS[key]) < 0) { nxt.el.src = TRACKS[key]; nxt.el.currentTime = 0; }
+    const pr = nxt.el.play(); if (pr && pr.catch) pr.catch(() => {});
+    if (nxt.g) { nxt.g.gain.cancelScheduledValues(t); nxt.g.gain.setValueAtTime(nxt.g.gain.value, t); nxt.g.gain.linearRampToValueAtTime(vol, t + 2.5); }
+    if (old && old.g) { old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0, t + 2.5); setTimeout(() => { if (mus.cur !== old) old.el.pause(); }, 2700); }
   } catch (e) {}
 }
-function stopAmbience() { if (amb && actx) amb.g.gain.setTargetAtTime(0, actx.currentTime, 0.4); }
+function setAmbience(era) { playMusic(era >= 5 ? 'late' : 'early'); }
+function stopAmbience() { if (mus.cur && mus.cur.g && actx) mus.cur.g.gain.setTargetAtTime(0, actx.currentTime, 0.4); mus.key = ''; }
 
 const sfx = {
   shoot: () => beep(660, 0.05, 'triangle', 0.02, 200, 'shoot'),

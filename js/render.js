@@ -124,17 +124,17 @@ Object.assign(Game.prototype, {
         cx.strokeStyle = 'rgba(255,90,60,.6)'; cx.lineWidth = 3; cx.setLineDash([12, 10]); cx.beginPath(); cx.moveTo(s0.x, s0.y); cx.lineTo(s1.x, s1.y); cx.stroke(); cx.setLineDash([]); }
       if (!e.isBoss && e.hp < e.maxHp) { const s = S(e.x, e.y, e.r + 14); cx.fillStyle = 'rgba(0,0,0,.5)'; cx.fillRect(s.x - 12, s.y, 24, 3); cx.fillStyle = '#ff6f91'; cx.fillRect(s.x - 12, s.y, 24 * e.hp / e.maxHp, 3); }
     }
-    for (const f of this.fx) if (f.text) { const s = S(f.x, f.y, 20); cx.globalAlpha = f.life / f.max; cx.fillStyle = f.c; cx.font = '700 17px "Bricolage",system-ui,sans-serif'; cx.textAlign = 'center'; cx.fillText(f.text, s.x, s.y); cx.textAlign = 'left'; cx.globalAlpha = 1; }
+    for (const f of this.fx) if (f.text) { const s = S(f.x, f.y, 20); cx.globalAlpha = f.life / f.max; cx.fillStyle = f.c; cx.font = '700 17px "Atkinson",system-ui,sans-serif'; cx.textAlign = 'center'; cx.fillText(f.text, s.x, s.y); cx.textAlign = 'left'; cx.globalAlpha = 1; }
     if (this.wave && this.wave.warn > 0) { cx.fillStyle = `rgba(160,230,255,${0.15 + 0.15 * Math.sin(this.t * 12)})`; cx.fillRect(this.wave.dir > 0 ? 0 : VW - 40, 0, 40, VH); }
     if (this.hurtFlash > 0) { const a = this.hurtFlash / 0.4, vg = cx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.35, VW / 2, VH / 2, Math.max(VW, VH) * 0.75); vg.addColorStop(0, 'rgba(255,40,60,0)'); vg.addColorStop(1, `rgba(255,40,60,${0.45 * a})`); cx.fillStyle = vg; cx.fillRect(0, 0, VW, VH); }
     this.drawCine();
     // first seconds of the run: point out which cell is you
-    if (this.era <= 1 && this.eraT < 7 && this.p.sporeT <= 0) { const s = S(this.p.x, this.p.y, this.p.r + 26); cx.globalAlpha = Math.min(1, (7 - this.eraT) / 1.5); cx.font = '700 13px "Bricolage",system-ui,sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#f2e8d6'; cx.fillText(T('YOU'), s.x, s.y - 16); cx.beginPath(); cx.moveTo(s.x - 6, s.y - 10); cx.lineTo(s.x + 6, s.y - 10); cx.lineTo(s.x, s.y - 3); cx.fill(); cx.textAlign = 'left'; cx.globalAlpha = 1; }
+    if (this.era <= 1 && this.eraT < 7 && this.p.sporeT <= 0) { const s = S(this.p.x, this.p.y, this.p.r + 26); cx.globalAlpha = Math.min(1, (7 - this.eraT) / 1.5); cx.font = '700 13px "Atkinson",system-ui,sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#f2e8d6'; cx.fillText(T('YOU'), s.x, s.y - 16); cx.beginPath(); cx.moveTo(s.x - 6, s.y - 10); cx.lineTo(s.x + 6, s.y - 10); cx.lineTo(s.x, s.y - 3); cx.fill(); cx.textAlign = 'left'; cx.globalAlpha = 1; }
   },
 
   // the big "MERGED" title during the merge moment, and a small chip when the Codex gains an entry
   drawCine() {
-    const F = '"Bricolage",system-ui,sans-serif';
+    const F = '"Atkinson",system-ui,sans-serif';
     if (this.cine) {
       const c = this.cine, G = GATES[c.g], k = c.t / c.max, a = Math.max(0, Math.min(1, (c.t - 0.7) / 0.3, (c.max - c.t) / 0.35));
       if (a > 0) {
@@ -142,7 +142,7 @@ Object.assign(Game.prototype, {
         const y = VH * 0.7, big = Math.min(64, VW * 0.13);
         cx.fillStyle = 'rgba(8,5,7,.55)'; cx.fillRect(0, y - big * 1.35, VW, big * 2.3);
         cx.font = `700 13px ${F}`; cx.fillStyle = G.color; cx.fillText(T('MERGED').split('').join(String.fromCharCode(8202)), VW / 2, y - big * 0.85);
-        cx.font = `800 ${big}px ${F}`; cx.fillStyle = '#f2e8d6'; cx.fillText(G.short, VW / 2, y + big * 0.25 - (1 - a) * 10);
+        cx.font = `800 ${big}px "Gluten",${F}`; cx.fillStyle = '#f2e8d6'; cx.fillText(G.short, VW / 2, y + big * 0.25 - (1 - a) * 10);
         cx.font = `500 16px ${F}`; cx.fillStyle = '#cdbfb0'; cx.fillText(G.form, VW / 2, y + big * 0.25 + 28);
         cx.restore();
       }
@@ -191,7 +191,7 @@ Object.assign(Game.prototype, {
   },
 
   drawHUD() {
-    const p = this.p, E = ERAS[this.era], F = '"Bricolage",system-ui,sans-serif';
+    const p = this.p, E = ERAS[this.era], F = '"Atkinson",system-ui,sans-serif';
     const top = 14 + SAFE.t, hx = 16;
     // a hairline across the very top fills toward the next trait
     cx.fillStyle = 'rgba(242,232,214,.08)'; cx.fillRect(0, 0, VW, 3);
@@ -216,7 +216,7 @@ Object.assign(Game.prototype, {
       cx.beginPath(); cx.arc(tx + step * i, ty, i === this.era ? 5 : 3, 0, TAU); cx.fill();
       if (i > this.era) { cx.strokeStyle = 'rgba(242,232,214,.4)'; cx.lineWidth = 1; cx.stroke(); }
     }
-    cx.textAlign = 'center'; cx.font = `700 16px ${F}`; cx.fillStyle = '#f2e8d6';
+    cx.textAlign = 'center'; cx.font = `700 17px "Gluten",${F}`; cx.fillStyle = '#f2e8d6';
     cx.fillText(E.name, VW / 2, ty + 24);
     const goal = E.gate ? (this.merged.has(E.gate) ? T('Merged: {0} ✓', GATES[E.gate].short) : T('Find {0}', GATES[E.gate].goal))
       : E.boss ? T('Survive {0}', ENEMY_KINDS[E.boss].name) : T(E.hazard === 'impact' ? 'Dodge the falling debris' : 'Swim through time');
@@ -256,13 +256,13 @@ Object.assign(Game.prototype, {
 
   // Era title: big type over the water, no box. Fades in and out.
   drawEraCard() {
-    const k = Math.max(0, Math.min(1, this.eraCard / 0.5, (3.2 - this.eraCard) / 0.4)), E = ERAS[this.era], F = '"Bricolage",system-ui,sans-serif';
+    const k = Math.max(0, Math.min(1, this.eraCard / 0.5, (3.2 - this.eraCard) / 0.4)), E = ERAS[this.era], F = '"Atkinson",system-ui,sans-serif';
     const y = VH * 0.36;
     cx.globalAlpha = k; cx.textAlign = 'center';
     cx.font = `600 12px ${F}`; cx.fillStyle = '#c9e86a';
     cx.fillText(`${this.era + 1} / ${ERAS.length}`, VW / 2, y - 44);
-    let fs = Math.min(46, VW * 0.11); cx.font = `800 ${fs}px ${F}`;
-    while (cx.measureText(E.name).width > VW - 40 && fs > 22) { fs -= 2; cx.font = `800 ${fs}px ${F}`; }
+    let fs = Math.min(46, VW * 0.11); cx.font = `800 ${fs}px "Gluten",${F}`;
+    while (cx.measureText(E.name).width > VW - 40 && fs > 22) { fs -= 2; cx.font = `800 ${fs}px "Gluten",${F}`; }
     cx.fillStyle = '#f2e8d6'; cx.shadowColor = 'rgba(0,0,0,.6)'; cx.shadowBlur = 18;
     cx.fillText(E.name, VW / 2, y);
     cx.shadowBlur = 0; cx.font = `500 15px ${F}`; cx.fillStyle = '#b3a69a'; cx.fillText(E.when, VW / 2, y + 26);

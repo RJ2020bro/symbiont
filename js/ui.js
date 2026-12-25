@@ -237,7 +237,7 @@ $('howBtn').onclick = () => { $('titleUI').classList.add('hidden'); $('scienceUI
 $('sciBack').onclick = () => { $('scienceUI').classList.add('hidden'); $('titleUI').classList.remove('hidden'); };
 $('resumeBtn').onclick = () => setPause(false);
 $('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = T(muted ? 'Sound: off' : 'Sound: on'); if (muted) stopAmbience(); else if (game && state !== 'end') setAmbience(game.era); };
-$('quitBtn').onclick = () => { state = 'title'; game = null; stopAmbience(); $('pauseUI').classList.add('hidden'); $('titleUI').classList.remove('hidden'); hideTouch(); };
+$('quitBtn').onclick = () => { state = 'title'; game = null; playMusic('title'); $('pauseUI').classList.add('hidden'); $('titleUI').classList.remove('hidden'); hideTouch(); };
 
 // title background: drifting partners from every era
 const ambient = [];

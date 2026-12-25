@@ -77,4 +77,6 @@ npm test   # colour-vision check + 6 headless playtests (unaided merge, wrong an
 
 ## Third-party
 
-- Bricolage Grotesque (fonts/bricolage.woff2), by Mathieu Triay, SIL Open Font License 1.1.
+- Gluten (fonts/gluten.woff2), by Tyler Finck, SIL Open Font License 1.1.
+- Atkinson Hyperlegible (fonts/atkinson-*.woff2), by the Braille Institute, SIL Open Font License 1.1.
+- Music: see CREDITS.md (all CC0 / public domain).

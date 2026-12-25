@@ -515,7 +515,7 @@ class Game {
 
   end(won) {
     if (state !== 'play') return;
-    state = 'end'; hideTouch(); this.won = won; stopAmbience();
+    state = 'end'; hideTouch(); this.won = won; playMusic('title');
     if (won) { achieve('ACH_TODAY'); if (this.answered && this.correct === this.answered) achieve('ACH_PERFECT_RUN'); if (!this.bounces) achieve('ACH_NO_SPORES'); }
     const acc = this.answered ? Math.round(this.correct / this.answered * 100) : 0;
     const form = won ? T('Human, today') : this.formName();
