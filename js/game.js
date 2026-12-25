@@ -45,7 +45,7 @@ class Game {
       this.zones.push(z);
     }
     this.partner = null; this.partnerT = E.gate ? 8 : 0;
-    toast(`<b>${E.name}</b> · ${E.when}<br>${E.text}`, 6);
+    toast(E.text, 6);
     if (E.boss) this.spawnBoss(E.boss);
     if (E.calm) this.cosmicT = 0;
     if (i > 0) sfx.era();

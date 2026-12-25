@@ -148,34 +148,38 @@ Object.assign(Game.prototype, {
   },
 
   drawHUD() {
-    const p = this.p, E = ERAS[this.era];
-    // phones get a stacked layout: bars on the left, era on the right, goal on its own line
-    const compact = VW < 640, hx = 14, hy = 14, bw = compact ? Math.min(200, VW * 0.46) : 220;
-    const SANS = 'system-ui,-apple-system,"Segoe UI",sans-serif';
-    const bar = (y, h, frac, col) => { cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(hx, y, bw, h); cx.fillStyle = col; cx.fillRect(hx, y, bw * clamp(frac, 0, 1), h); };
-    bar(hy, 16, p.hp / p.maxHp, '#ff6b6b');
-    cx.fillStyle = '#fff'; cx.font = `600 13px ${SANS}`; cx.textAlign = 'left';
-    cx.fillText(`${T('Health')} ${Math.max(0, Math.ceil(p.hp))}/${p.maxHp}`, hx + 6, hy + 12);
-    bar(hy + 21, 12, p.mito ? p.atp / p.maxAtp : 0, p.atp >= 40 ? '#ffd98a' : '#8a7a4a');
-    cx.fillStyle = '#fff'; cx.font = `12px ${SANS}`; cx.fillText(T(p.mito ? 'ATP' : compact ? 'ATP: locked' : 'ATP (needs a mitochondrion)'), hx + 6, hy + 31);
-    bar(hy + 38, 6, this.xp / this.xpNeed, '#8fe3c4');
-    cx.font = `13px ${SANS}`; cx.fillStyle = '#fff3c4';
-    const dash = p.dashT > 0 ? p.dashT.toFixed(1) + 's' : compact ? '✓' : T('ready');
-    cx.fillText(compact ? `${T('Spores')} ${p.spores} · ${T('Dash')} ${dash} · ${this.correct}/${this.answered} ${T('right')}`
-      : `${T('Spores')} ${p.spores}   ${T('Dash')} ${dash}   ${T('Knowledge')} ${this.correct}/${this.answered}`, hx, hy + 62);
+    const p = this.p, E = ERAS[this.era], F = '"Bricolage",system-ui,sans-serif';
+    const top = 14 + SAFE.t, hx = 16;
+    // a hairline across the very top fills toward the next trait
+    cx.fillStyle = 'rgba(242,232,214,.08)'; cx.fillRect(0, 0, VW, 3);
+    cx.fillStyle = '#c9e86a'; cx.fillRect(0, 0, VW * clamp(this.xp / this.xpNeed, 0, 1), 3);
+    // health as cells, one per point
+    const n = p.maxHp, pw = n > 12 ? 6 : 9, gap = 3, hp = Math.max(0, Math.ceil(p.hp));
+    for (let i = 0; i < n; i++) {
+      cx.fillStyle = i < hp ? (hp <= 2 ? '#ff6f91' : '#f2e8d6') : 'rgba(242,232,214,.16)';
+      rrect(hx + i * (pw + gap), top + 4, pw, 11, 3); cx.fill();
+    }
+    const hw = n * (pw + gap) - gap;
+    if (p.mito) { cx.fillStyle = 'rgba(242,232,214,.12)'; rrect(hx, top + 22, hw, 4, 2); cx.fill(); cx.fillStyle = p.atp >= 40 ? '#f2c46d' : '#8a7a4a'; rrect(hx, top + 22, hw * clamp(p.atp / p.maxAtp, 0, 1), 4, 2); cx.fill(); }
+    if (p.spores) { cx.font = `600 12px ${F}`; cx.fillStyle = '#b3a69a'; cx.textAlign = 'left'; cx.fillText(`✦ ${p.spores}`, hx, top + (p.mito ? 42 : 34)); }
 
-    const rx = VW - 14;
-    cx.textAlign = 'right';
-    cx.font = `700 ${compact ? 16 : 19}px Georgia,serif`; cx.fillStyle = '#f2b25c';
-    cx.fillText(E.name, rx, hy + 14);
-    cx.font = `${compact ? 12 : 14}px ${SANS}`; cx.fillStyle = '#ddd0c4'; cx.fillText(E.when, rx, hy + 31);
-    const ew = compact ? VW - bw - 44 : 180;
-    if (!E.boss) { cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(rx - ew, hy + 38, ew, 6); cx.fillStyle = '#f2b25c'; cx.fillRect(rx - ew, hy + 38, ew * Math.min(1, this.eraT / this.eraLen()), 6); }
-    const goal = E.gate ? (this.merged.has(E.gate) ? T('Merged: {0} ✓', GATES[E.gate].short) : T('Goal: merge with {0}', GATES[E.gate].goal))
-      : E.boss ? T('Goal: survive {0}', ENEMY_KINDS[E.boss].name) : T(E.hazard === 'impact' ? 'Goal: dodge the falling debris' : 'Goal: swim through time');
-    cx.fillStyle = E.gate && this.merged.has(E.gate) ? '#8fe3c4' : '#ffd98a';
-    if (compact) { cx.textAlign = 'left'; cx.fillText(goal, hx, hy + 82); }
-    else { cx.fillText(goal, rx, hy + 64); cx.fillStyle = '#c4f5e3'; cx.fillText(T('Form: {0}', this.formName()), rx, hy + 84); }
+    // centre: the whole timeline, this era marked, its name and goal underneath
+    const tw = Math.min(260, VW - 2 * Math.max(hw + 28, 72)), tx = (VW - tw) / 2, ty = top + 10;
+    cx.strokeStyle = 'rgba(242,232,214,.22)'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(tx + tw, ty); cx.stroke();
+    const step = tw / (ERAS.length - 1), fx = tx + step * (this.era + (E.boss ? 0 : Math.min(1, this.eraT / this.eraLen())));
+    cx.strokeStyle = '#f2c46d'; cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(Math.min(fx, tx + tw), ty); cx.stroke();
+    for (let i = 0; i < ERAS.length; i++) {
+      cx.fillStyle = i < this.era ? '#f2c46d' : i === this.era ? '#f2e8d6' : '#0d0709';
+      cx.beginPath(); cx.arc(tx + step * i, ty, i === this.era ? 5 : 3, 0, TAU); cx.fill();
+      if (i > this.era) { cx.strokeStyle = 'rgba(242,232,214,.4)'; cx.lineWidth = 1; cx.stroke(); }
+    }
+    cx.textAlign = 'center'; cx.font = `700 14px ${F}`; cx.fillStyle = '#f2e8d6';
+    cx.fillText(E.name, VW / 2, ty + 24);
+    const goal = E.gate ? (this.merged.has(E.gate) ? T('Merged: {0} ✓', GATES[E.gate].short) : T('Find {0}', GATES[E.gate].goal))
+      : E.boss ? T('Survive {0}', ENEMY_KINDS[E.boss].name) : T(E.hazard === 'impact' ? 'Dodge the falling debris' : 'Swim through time');
+    cx.font = `500 12.5px ${F}`; cx.fillStyle = E.gate && this.merged.has(E.gate) ? '#c9e86a' : '#b3a69a';
+    let g = goal; const maxW = Math.min(VW - 120, 320); while (cx.measureText(g).width > maxW && g.length > 8) g = g.slice(0, -2);
+    cx.fillText(g === goal ? g : g + '…', VW / 2, ty + 41);
     cx.textAlign = 'left';
 
     const pointAt = (o, col) => {
@@ -187,45 +191,35 @@ Object.assign(Game.prototype, {
     };
     if (this.partner) pointAt(this.partner, GATES[this.partner.gate].color);
     if (this.boss && !this.boss.dead) {
-      const b = this.boss, w = Math.min(500, VW - 60);
-      cx.fillStyle = 'rgba(0,0,0,.5)'; cx.fillRect((VW - w) / 2, VH - 40, w, 16);
-      cx.fillStyle = '#e0533d'; cx.fillRect((VW - w) / 2, VH - 40, w * b.hp / b.maxHp, 16);
-      cx.fillStyle = '#fff'; cx.font = '700 15px Georgia,serif'; cx.textAlign = 'center';
-      cx.fillText(ENEMY_KINDS[b.kind].name, VW / 2, VH - 46); cx.textAlign = 'left';
-      pointAt(b, '#e0533d');
+      const b = this.boss, w = Math.min(420, VW - 64), y = ty + 58;
+      cx.fillStyle = 'rgba(242,232,214,.12)'; rrect((VW - w) / 2, y, w, 6, 3); cx.fill();
+      cx.fillStyle = '#ff6f91'; rrect((VW - w) / 2, y, w * b.hp / b.maxHp, 6, 3); cx.fill();
+      pointAt(b, '#ff6f91');
     }
     if (this.eraCard > 0) this.drawEraCard();
     if (touch.active) {
-      cx.strokeStyle = 'rgba(143,227,196,.4)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(touch.sx, touch.sy, 60, 0, TAU); cx.stroke();
-      cx.fillStyle = 'rgba(143,227,196,.35)'; cx.beginPath(); cx.arc(touch.x, touch.y, 22, 0, TAU); cx.fill();
+      cx.strokeStyle = 'rgba(242,232,214,.28)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(touch.sx, touch.sy, 60, 0, TAU); cx.stroke();
+      cx.fillStyle = 'rgba(242,232,214,.22)'; cx.beginPath(); cx.arc(touch.x, touch.y, 24, 0, TAU); cx.fill();
     }
   },
 
-  // Era title card: a geological timeline with the current era marked and your form so far.
+  // Era title: big type over the water, no box. Fades in and out.
   drawEraCard() {
-    const k = Math.min(1, this.eraCard / 0.5, (3.2 - this.eraCard) / 0.4), E = ERAS[this.era];
-    const w = Math.min(560, VW - 32), x0 = (VW - w) / 2, y0 = VH * 0.62;
-    cx.globalAlpha = Math.max(0, k);
-    cx.fillStyle = 'rgba(243,236,224,.94)'; cx.fillRect(x0, y0, w, 118);
-    cx.fillStyle = '#b8325a'; cx.fillRect(x0, y0, 4, 118);
-    cx.fillStyle = '#22161b'; cx.font = '700 26px Georgia,serif'; cx.textAlign = 'left';
-    cx.fillText(E.name, x0 + 20, y0 + 36);
-    cx.fillStyle = '#5e4c52'; cx.font = 'italic 16px Georgia,serif'; cx.fillText(E.when, x0 + 20, y0 + 56);
-    // timeline: five eras spaced evenly, line from left to right
-    const lx0 = x0 + 28, lx1 = x0 + w - 28, ly = y0 + 88;
-    cx.strokeStyle = '#c9bba5'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(lx0, ly); cx.lineTo(lx1, ly); cx.stroke();
-    ERAS.forEach((e, i) => {
-      const x = lx0 + (lx1 - lx0) * i / (ERAS.length - 1);
-      cx.fillStyle = i < this.era ? '#3d2c6b' : i === this.era ? '#b8325a' : '#e8dfcf';
-      cx.beginPath(); cx.arc(x, ly, i === this.era ? 8 : 5, 0, TAU); cx.fill();
-      cx.strokeStyle = '#3d2c6b'; cx.lineWidth = 1; cx.stroke();
-      cx.fillStyle = '#5e4c52'; cx.font = `${w < 480 ? 10 : 11}px system-ui,sans-serif`; cx.textAlign = 'center';
-      cx.fillText(LANG === 'es' ? e.when.replace('hace ', '').replace(' millones de años', ' M').replace(' años', '') : e.when.replace(' years ago', '').replace('billion', 'bn').replace('million', 'm'), x, i % 2 ? ly - 12 : ly + 20);
-    });
+    const k = Math.max(0, Math.min(1, this.eraCard / 0.5, (3.2 - this.eraCard) / 0.4)), E = ERAS[this.era], F = '"Bricolage",system-ui,sans-serif';
+    const y = VH * 0.36;
+    cx.globalAlpha = k; cx.textAlign = 'center';
+    cx.font = `600 12px ${F}`; cx.fillStyle = '#c9e86a';
+    cx.fillText(`${this.era + 1} / ${ERAS.length}`, VW / 2, y - 44);
+    let fs = Math.min(46, VW * 0.11); cx.font = `800 ${fs}px ${F}`;
+    while (cx.measureText(E.name).width > VW - 40 && fs > 22) { fs -= 2; cx.font = `800 ${fs}px ${F}`; }
+    cx.fillStyle = '#f2e8d6'; cx.shadowColor = 'rgba(0,0,0,.6)'; cx.shadowBlur = 18;
+    cx.fillText(E.name, VW / 2, y);
+    cx.shadowBlur = 0; cx.font = `500 15px ${F}`; cx.fillStyle = '#b3a69a'; cx.fillText(E.when, VW / 2, y + 26);
     cx.textAlign = 'left'; cx.globalAlpha = 1;
   }
 });
 
+function rrect(x, y, w, h, r) { cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, Math.max(0, w), h, Math.min(r, w / 2)); else cx.rect(x, y, Math.max(0, w), h); }
 
 // ---------- cached layers ----------
 // Gradients are rebuilt only when something changes (era, window size), not every frame.

@@ -74,3 +74,7 @@ The code was written with Claude (Anthropic). Disclose this in the G4C and any o
 npm install && npx playwright install chromium
 npm test   # colour-vision check + 6 headless playtests (unaided merge, wrong answers never merge, full win, keyboard cards, keyboard quiz, classroom mode)
 ```
+
+## Third-party
+
+- Bricolage Grotesque (fonts/bricolage.woff2), by Mathieu Triay, SIL Open Font License 1.1.

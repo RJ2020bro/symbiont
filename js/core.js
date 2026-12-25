@@ -4,12 +4,18 @@ const cv = document.getElementById('c');
 const cx = cv.getContext('2d');
 let VW = 0, VH = 0;
 // Pixel density cap. The main loop lowers it if frames run slow (old phones, Chromebooks).
-let renderScale = 2;
+// Phones draw at 1.5x: sharp enough on a 3x screen and about half the pixels of 2x, which keeps the
+// WebGL finishing pass (it uploads the canvas every frame) inside the frame budget.
+const COARSE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+let renderScale = COARSE ? 1.5 : 2;
+const SAFE = { t: 0 };
+function readSafe() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px)'; document.body.appendChild(d); SAFE.t = d.offsetHeight || 0; d.remove(); }
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, renderScale);
   VW = window.innerWidth; VH = window.innerHeight;
   cv.width = Math.floor(VW * dpr); cv.height = Math.floor(VH * dpr);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (document.body) readSafe();
 }
 window.addEventListener('resize', resize); resize();
 

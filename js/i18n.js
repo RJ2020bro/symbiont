@@ -24,8 +24,8 @@ const ES_UI = {
   'Merge: {0}': 'Fusión: {0}', 'Memory check': 'Repaso', 'Before you move on': 'Antes de seguir',
   'Health': 'Salud', 'ATP': 'ATP', 'ATP: locked': 'ATP: bloqueado', 'ATP (needs a mitochondrion)': 'ATP (necesitas una mitocondria)',
   'ready': 'listo', 'Spores': 'Esporas', 'Dash': 'Impulso', 'Knowledge': 'Saber', 'right': 'bien',
-  'Goal: merge with {0}': 'Meta: fusiónate con {0}', 'Merged: {0} ✓': 'Fusión: {0} ✓', 'Goal: survive {0}': 'Meta: sobrevive a {0}',
-  'Goal: dodge the falling debris': 'Meta: esquiva los escombros', 'Goal: swim through time': 'Meta: nada a través del tiempo', 'Form: {0}': 'Forma: {0}',
+  'Find {0}': 'Busca {0}', 'Merged: {0} ✓': 'Fusión: {0} ✓', 'Survive {0}': 'Sobrevive a {0}',
+  'Dodge the falling debris': 'Esquiva los escombros', 'Swim through time': 'Nada a través del tiempo', 'Form: {0}': 'Forma: {0}',
   'bn': 'mil M', 'm': 'M', 'now': 'hoy',
   // end screen and menus
   'You made it to today': 'Llegaste al presente', 'Your line ended in {0}': 'Tu linaje terminó en {0}',
@@ -185,12 +185,10 @@ const ES_DATA = {
 
 // Static page text, by element id (innerHTML) or by CSS selector list (in order).
 const ES_DOM = {
-  '#titleUI .sub': 'La vida se recupera',
-  '#titleUI .panel > p:nth-of-type(1)': 'Del Big Bang al presente en unos cinco minutos. Empiezas como una pequeña célula en un océano antiguo y te fusionas con otros seres para evolucionar: un gen prestado, una mitocondria, un cloroplasto, un cuerpo de muchas células, un hongo socio en tierra y las bacterias de tu intestino. Una fusión solo funciona si la entiendes, así que cada una te hace una pregunta.',
-  '#titleUI .panel > p:nth-of-type(2)': 'Sobrevive a la Gran Oxidación y a la Tierra bola de nieve, enfréntate a Anomalocaris y Tyrannosaurus, y recupérate del asteroide.',
-  '.keys-kb': '<span>WASD / flechas</span><span>Moverte</span><span>Automático</span><span>Disparas enzimas a la amenaza más cercana</span><span>Espacio</span><span>Impulso</span><span>E / Shift</span><span>Pulso (necesita una mitocondria)</span><span>Microbio brillante</span><span>Tócalo para intentar fusionarte</span><span>P / Esc</span><span>Pausa</span>',
-  '.keys-touch': '<span>Arrastrar</span><span>Mantén y arrastra en la parte izquierda para nadar</span><span>Automático</span><span>Disparas enzimas a la amenaza más cercana</span><span>IMPULSO</span><span>Aceleración (botón abajo a la derecha)</span><span>PULSO</span><span>Onda expansiva cuando tengas una mitocondria</span><span>Microbio brillante</span><span>Nada hacia él para intentar fusionarte</span>',
-  '#startBtn': 'Empezar', '#howBtn': 'La ciencia', '#classBtn': 'Modo clase', '#setBtn': 'Ajustes', '#pSetBtn': 'Ajustes',
+  '#tKick': '13.800 millones de años · unos 5 minutos',
+  '#tPitch': 'Empieza como una célula. Fusiónate con otros seres para evolucionar, del primer océano a las bacterias que llevas dentro.',
+  '#tFrom': 'Big Bang', '#tTo': 'Hoy',
+  '#startBtn': 'Jugar', '#howBtn': 'La ciencia', '#classBtn': 'Clase', '#setBtn': 'Ajustes', '#pSetBtn': 'Ajustes',
   '#scienceUI h2': 'La ciencia detrás de Symbiont',
   '#scienceUI .notes': '<li><b>Endosimbiosis.</b> Las mitocondrias y los cloroplastos fueron bacterias libres. Otras células las engulleron y se quedaron. Lynn Margulis lo defendió en 1967, y el ADN lo confirmó después.</li><li><b>El anfitrión era una arquea.</b> Los genomas señalan a las arqueas de Asgard como los parientes vivos más cercanos de la célula que engulló la primera mitocondria.</li><li><b>El oxígeno fue primero un desastre.</b> Cuando las cianobacterias llenaron el aire de oxígeno hace unos 2400 millones de años, envenenó a muchos microbios. Ganaron las células que podían usarlo.</li><li><b>La Tierra bola de nieve.</b> Hace unos 700 millones de años el hielo quizá cubrió casi todo el planeta. La vida resistió cerca de fuentes termales y hielo delgado.</li><li><b>Muchas células, un cuerpo.</b> La vida multicelular evolucionó muchas veces por separado, a menudo con células hijas que se quedaban pegadas.</li><li><b>La explosión cámbrica.</b> Hace unos 540 millones de años aparecen en los fósiles casi todos los grandes grupos de animales, con depredadores como Anomalocaris.</li><li><b>Tierra, dinosaurios y asteroide.</b> Las plantas y los hongos colonizaron la tierra; los dinosaurios dominaron 165 millones de años, hasta que un asteroide acabó con ellos hace 66 millones. Los mamíferos pequeños sobrevivieron.</li>',
   '#scienceUI .small': 'El juego comprime miles de millones de años en minutos y simplifica algunos pasos. Las preguntas que fallas vuelven para que puedas acertarlas.',
@@ -199,7 +197,7 @@ const ES_DOM = {
   '#setUI h2': 'Ajustes', '#setUI .small': 'La velocidad del juego está en el menú de pausa. Los ajustes se guardan solo en este dispositivo.', '#setDone': 'Listo',
   '#endUI h2:nth-of-type(2)': 'Lo que aprendiste', '#postBtn': 'Hacer el cuestionario final (5 preguntas)', '#copyBtn': 'Copiar todos los resultados', '#againBtn': 'Jugar otra vez',
   '#bDash': 'IMPULSO', '#bPulse': 'PULSO',
-  '#titleUI .small': 'El modo clase añade un cuestionario de 5 preguntas antes y después, para ver qué aprendieron. Mejor partida: <span id="best">ninguna aún</span> · <a href="privacy.html" style="color:inherit">Privacidad</a>',
+  '#tFoot': 'Mejor partida: <span id="best">ninguna aún</span> · <a href="privacy.html">Privacidad</a>',
 };
 
 function applyLang() {

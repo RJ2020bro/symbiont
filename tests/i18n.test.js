@@ -16,7 +16,7 @@ test("Spanish covers every question and the game runs in Spanish", async () => {
     const r = await page.evaluate(() => ({ n: ES_Q.length, q: QUESTIONS.length, bad: ES_Q.filter((e, i) => !QUESTIONS[i] || QUESTIONS[i].q !== e[1]).length, start: document.getElementById("startBtn").textContent, era: ERAS[0].name }));
     assert.strictEqual(r.n, r.q);
     assert.strictEqual(r.bad, 0, "every question was replaced in order");
-    assert.strictEqual(r.start, "Empezar");
+    assert.strictEqual(r.start, "Jugar");
     await page.evaluate(() => { window.__symSpeed = 8; window.__sym.startGame(); });
     await page.waitForTimeout(3000);
     assert.deepStrictEqual(errors, []);
