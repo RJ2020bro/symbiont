@@ -25,7 +25,7 @@ window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => { keys.clear(); if (state === 'play') setPause(true); });
 cv.addEventListener('touchstart', e => {
   isTouch = true; showTouch();
-  for (const t of e.changedTouches) if (!touch.active && t.clientX < VW * 0.6) { touch.active = true; touch.id = t.identifier; touch.sx = touch.x = t.clientX; touch.sy = touch.y = t.clientY; }
+  for (const t of e.changedTouches) if (!touch.active) { touch.active = true; touch.id = t.identifier; touch.sx = touch.x = t.clientX; touch.sy = touch.y = t.clientY; }
   e.preventDefault();
 }, { passive: false });
 cv.addEventListener('touchmove', e => {
@@ -190,7 +190,7 @@ function coach(g) {
   let done = false; try { done = !!localStorage.getItem('symbiont_tut'); } catch (e) {}
   if (done) return;
   const tips = [
-    [6.5, T(isTouch ? '<b>Swim:</b> hold and drag on the left of the screen.' : '<b>Swim:</b> WASD or the arrow keys.')],
+    [6.5, T(isTouch ? '<b>Swim:</b> hold and drag anywhere on the screen.' : '<b>Swim:</b> WASD or the arrow keys.')],
     [13, T('Your cell fires enzymes by itself. <b>Dodge</b> the bigger cells; DASH gives a burst of speed.')],
     [20, T('Find the <b>glowing microbe</b> and swim into it. Answer its question right and you merge with it.')]];
   let i = 0;

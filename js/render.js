@@ -216,25 +216,25 @@ Object.assign(Game.prototype, {
       cx.beginPath(); cx.arc(tx + step * i, ty, i === this.era ? 5 : 3, 0, TAU); cx.fill();
       if (i > this.era) { cx.strokeStyle = 'rgba(242,232,214,.4)'; cx.lineWidth = 1; cx.stroke(); }
     }
-    cx.textAlign = 'center'; cx.font = `700 14px ${F}`; cx.fillStyle = '#f2e8d6';
+    cx.textAlign = 'center'; cx.font = `700 16px ${F}`; cx.fillStyle = '#f2e8d6';
     cx.fillText(E.name, VW / 2, ty + 24);
     const goal = E.gate ? (this.merged.has(E.gate) ? T('Merged: {0} ✓', GATES[E.gate].short) : T('Find {0}', GATES[E.gate].goal))
       : E.boss ? T('Survive {0}', ENEMY_KINDS[E.boss].name) : T(E.hazard === 'impact' ? 'Dodge the falling debris' : 'Swim through time');
-    cx.font = `500 12.5px ${F}`; cx.fillStyle = E.gate && this.merged.has(E.gate) ? '#c9e86a' : '#b3a69a';
+    cx.font = `600 14px ${F}`; cx.fillStyle = E.gate && this.merged.has(E.gate) ? '#c9e86a' : '#e6c98f';
     let g = goal; const maxW = Math.min(VW - 120, 320); while (cx.measureText(g).width > maxW && g.length > 8) g = g.slice(0, -2);
-    cx.fillText(g === goal ? g : g + '…', VW / 2, ty + 41);
+    cx.fillText(g === goal ? g : g + '…', VW / 2, ty + 44);
     cx.textAlign = 'left';
 
     const pointAt = (o, col) => {
       const dx = o.x - this.cam.x, dy = o.y - this.cam.y;
       if (Math.abs(dx) < VW / 2 - 20 && Math.abs(dy) < VH / 2 - 20) return;
       const a = Math.atan2(dy, dx), R = Math.min(VW, VH) * 0.42, ax = VW / 2 + Math.cos(a) * R, ay = VH / 2 + Math.sin(a) * R;
-      cx.fillStyle = col; cx.beginPath(); cx.moveTo(ax + Math.cos(a) * 14, ay + Math.sin(a) * 14);
-      cx.lineTo(ax + Math.cos(a + 2.5) * 12, ay + Math.sin(a + 2.5) * 12); cx.lineTo(ax + Math.cos(a - 2.5) * 12, ay + Math.sin(a - 2.5) * 12); cx.fill();
+      const pu = 1 + 0.15 * Math.sin(this.t * 6); cx.fillStyle = col; cx.beginPath(); cx.moveTo(ax + Math.cos(a) * 20 * pu, ay + Math.sin(a) * 20 * pu);
+      cx.lineTo(ax + Math.cos(a + 2.5) * 16 * pu, ay + Math.sin(a + 2.5) * 16 * pu); cx.lineTo(ax + Math.cos(a - 2.5) * 16 * pu, ay + Math.sin(a - 2.5) * 16 * pu); cx.fill();
     };
     if (this.partner) pointAt(this.partner, GATES[this.partner.gate].color);
     if (this.boss && !this.boss.dead) {
-      const b = this.boss, w = Math.min(420, VW - 64), y = ty + 58;
+      const b = this.boss, w = Math.min(420, VW - 64), y = ty + 62;
       cx.fillStyle = 'rgba(242,232,214,.12)'; rrect((VW - w) / 2, y, w, 6, 3); cx.fill();
       cx.fillStyle = '#ff6f91'; rrect((VW - w) / 2, y, w * b.hp / b.maxHp, 6, 3); cx.fill();
       pointAt(b, '#ff6f91');

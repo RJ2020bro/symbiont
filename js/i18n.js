@@ -39,7 +39,7 @@ const ES_UI = {
   '{0}, {1}% of questions right': '{0}, {1}% de preguntas bien',
   'Right!': '¡Bien!', 'This one will come back later.': 'Esta volverá más tarde.',
   'Good memory! +2 health. Pick a trait': '¡Buena memoria! +2 de salud. Elige un rasgo',
-  '<b>Swim:</b> hold and drag on the left of the screen.': '<b>Nadar:</b> mantén y arrastra en la parte izquierda de la pantalla.',
+  '<b>Swim:</b> hold and drag anywhere on the screen.': '<b>Nadar:</b> mantén y arrastra en cualquier parte de la pantalla.',
   '<b>Swim:</b> WASD or the arrow keys.': '<b>Nadar:</b> WASD o las flechas.',
   'Your cell fires enzymes by itself. <b>Dodge</b> the bigger cells; DASH gives a burst of speed.': 'Tu célula dispara enzimas sola. <b>Esquiva</b> las células grandes; IMPULSO te da velocidad.',
   'Find the <b>glowing microbe</b> and swim into it. Answer its question right and you merge with it.': 'Busca el <b>microbio brillante</b> y nada hacia él. Responde bien su pregunta y te fusionarás con él.',
