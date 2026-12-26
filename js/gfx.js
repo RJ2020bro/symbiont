@@ -6,7 +6,73 @@
 //  - the finishing chain: half-res bright pass, blur at 1/4 and 1/8 size, emissive bloom added back,
 //    a highlight shoulder (tone mapping), then colour grading (lift/gamma/gain, contrast, saturation,
 //    split toning, vignette) and a little dither against banding.
+//  - GOV, the frame-time governor (plain JavaScript, no three.js; tests/governor.test.js runs it in Node)
 'use strict';
+
+// ---------- frame-time governor ----------
+// Feed it every frame's time in ms; it answers null, {drop: step} or {raise: step}. steps lists the
+// features that can be shed, cheapest loss first. It first measures the display's own frame interval
+// (median over a warm-up, snapped to a common refresh rate), so a screen held at 30 fps (iPhone Low Power
+// Mode) or running at 90/120/144 Hz is the normal case, not a slow one. Only when the smoothed frame time
+// stays above 1.25x that interval (or the caller's own frame cap) for `hold` ms does it shed one step.
+// Long steady stretches bring the latest step back, waiting longer each time a restored step has to go
+// again; a step dropped twice stays off for the session. Single long frames (shader compiles, tab
+// switches) are clipped or ignored, and grace(ms) pauses judgement after loading or a scene change.
+const GOV = function (steps, o) {
+  o = o || {};
+  const HZ = [144, 120, 90, 75, 60, 30].map(f => 1000 / f); // intervals, shortest first
+  const cap = o.cap || 0, warm = o.warm || 1500, hold = o.hold || 2000, wait0 = o.wait || 10000;
+  const G = { base: 0, dropped: [], locked: [], times: {} };
+  let grace = o.grace == null ? 1000 : o.grace, acc = 0, samples = [], ema = 0, slowFor = 0, okFor = 0, clock = 0, lastUp = -1e9, wait = wait0;
+  G.ref = () => Math.max(G.base, cap);
+  G.grace = ms => { grace = Math.max(grace, ms); slowFor = 0; okFor = 0; };
+  function drop() {
+    let s = null;
+    for (const k of steps) if (G.dropped.indexOf(k) < 0) { s = k; break; }
+    if (!s) return null;
+    G.dropped.push(s); G.times[s] = (G.times[s] || 0) + 1;
+    if (G.times[s] >= 2 && G.locked.indexOf(s) < 0) G.locked.push(s);
+    return s;
+  }
+  function raise() {
+    for (let i = G.dropped.length - 1; i >= 0; i--) { const s = G.dropped[i]; if (G.locked.indexOf(s) < 0) { G.dropped.splice(i, 1); return s; } }
+    return null;
+  }
+  G.feed = dt => {
+    if (!(dt > 0) || dt > 250) return null; // a hidden tab or a stall says nothing about the GPU
+    clock += dt;
+    if (grace > 0) { grace -= dt; return null; }
+    if (!G.base) {
+      samples.push(dt); acc += dt;
+      if (acc < warm) return null;
+      samples.sort((a, b) => a - b);
+      const m = samples[samples.length >> 1];
+      let b = m; for (const h of HZ) if (h <= m * 1.08) b = h; // largest common interval at or under the median
+      G.base = b; ema = b; samples = null;
+      return null;
+    }
+    const r = G.ref();
+    ema += (Math.min(dt, r * 4) - ema) * 0.05;
+    if (ema > r * 1.25) { slowFor += dt; okFor = 0; } else { slowFor = 0; okFor = ema < r * 1.1 ? okFor + dt : 0; }
+    if (slowFor >= hold) {
+      slowFor = 0; okFor = 0; ema = r;
+      const s = drop(); if (!s) return null;
+      if (clock - lastUp < 20000) wait = Math.min(wait * 2, 160000);
+      grace = 500;
+      return { drop: s };
+    }
+    if (okFor >= wait && G.dropped.length) {
+      okFor = 0;
+      const s = raise(); if (!s) return null;
+      lastUp = clock; grace = 500;
+      return { raise: s };
+    }
+    return null;
+  };
+  return G;
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = { GOV };
+
 const GFX = (() => {
   if (typeof THREE === 'undefined') return null;
   const X = {};
@@ -85,10 +151,18 @@ const GFX = (() => {
   // ---------- finishing chain ----------
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   // half-res bright pass: 4-tap box filter, then a soft-knee threshold so only glowing parts survive
+  // The glow is linear light. Half-float targets hold it as is; without them (GAMMA) it is stored as its
+  // square root in RGBA8 and squared again when composited, so dim halo edges keep enough steps not to band.
   const BRIGHT = `uniform sampler2D tSrc;uniform vec2 uTx;uniform float uTh,uKnee;varying vec2 vUv;
+    float gH(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vec3 c=(texture2D(tSrc,vUv+vec2(-uTx.x,-uTx.y)).rgb+texture2D(tSrc,vUv+vec2(uTx.x,-uTx.y)).rgb+texture2D(tSrc,vUv+vec2(-uTx.x,uTx.y)).rgb+texture2D(tSrc,vUv+uTx).rgb)*.25;
     float l=max(c.r,max(c.g,c.b));float s=clamp(l-uTh+uKnee,0.,2.*uKnee);s=s*s/(4.*uKnee+1e-4);
-    float w=max(s,l-uTh)/max(l,1e-4);gl_FragColor=vec4(c*c*w,1.);}`;
+    float w=max(s,l-uTh)/max(l,1e-4);vec3 o=c*c*w;
+    #ifdef GAMMA
+    o=sqrt(o);
+    #endif
+    o+=(gH(gl_FragCoord.xy)-.5)/255.*step(.002,o);
+    gl_FragColor=vec4(max(o,0.),1.);}`;
   // 9-tap gaussian from 5 linear-filtered fetches
   const BLUR = `uniform sampler2D tSrc;uniform vec2 uDir;varying vec2 vUv;
     void main(){vec3 c=texture2D(tSrc,vUv).rgb*.2270270270;
@@ -99,8 +173,21 @@ const GFX = (() => {
     uniform vec3 uLift,uGamma,uGain,uShadow,uHigh;varying vec2 vUv;
     float gH(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vec3 c=texture2D(tScene,vUv).rgb;
-      vec3 b=texture2D(tB1,vUv).rgb+texture2D(tB2,vUv).rgb*uB2;
-      vec3 x=c*c+b*uBloom;
+      vec3 x=c*c;
+      #ifdef BLOOM
+      vec3 b=texture2D(tB1,vUv).rgb;
+      #ifdef GAMMA
+      b*=b;
+      #endif
+      #ifdef WIDE
+      vec3 b2=texture2D(tB2,vUv).rgb;
+      #ifdef GAMMA
+      b2*=b2;
+      #endif
+      b+=b2*uB2;
+      #endif
+      x+=b*uBloom;
+      #endif
       vec3 o=max(x-.72,0.);x=min(x,vec3(.72))+.28*(1.-exp(-o/.28));
       c=sqrt(x);
       c=pow(max(uGain*(c+uLift*(1.-c)),0.),1./uGamma);
@@ -112,23 +199,31 @@ const GFX = (() => {
       c+=(gH(gl_FragCoord.xy+fract(uTime)*91.7)-.5)/255.;
       gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
 
-  X.post = function (R, samples) {
+  // halfFloat: the GPU can render to half-float targets (bloom is then kept in linear light)
+  X.post = function (R, samples, halfFloat) {
     const P = {};
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene();
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
-    const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
-    const lin = () => { const t = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false }); t.texture.generateMipmaps = false; return t; };
+    const GD = halfFloat ? {} : { GAMMA: 1 };
+    const mk = (fs, u, defines) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, defines: defines || {}, depthTest: false, depthWrite: false });
+    const lin = () => { const t = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false, type: halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType }); t.texture.generateMipmaps = false; return t; };
     P.scene = X.target(1, 1, samples);
     const half = lin(), q0 = lin(), q1 = lin(), e0 = lin(), e1 = lin();
-    const bright = mk(BRIGHT, { tSrc: { value: null }, uTx: { value: new THREE.Vector2() }, uTh: { value: 0.72 }, uKnee: { value: 0.18 } });
+    const bright = mk(BRIGHT, { tSrc: { value: null }, uTx: { value: new THREE.Vector2() }, uTh: { value: 0.72 }, uKnee: { value: 0.18 } }, GD);
     const blur = mk(BLUR, { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } });
     const V3c = (r, g, b) => ({ value: new THREE.Vector3(r, g, b) });
-    const comp = mk(COMP, {
+    const compU = {
       tScene: { value: P.scene.texture }, tB1: { value: q1.texture }, tB2: { value: e1.texture }, uBloom: { value: 0 }, uB2: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 },
       uLift: V3c(0.006, 0.008, 0.014), uGamma: V3c(1, 1, 1), uGain: V3c(1.03, 1.01, 0.98), uShadow: V3c(-0.006, 0.004, 0.012), uHigh: V3c(0.014, 0.006, -0.01),
       uSat: { value: 1.08 }, uCon: { value: 1.05 }, uVig: { value: 0.2 }, uSplit: { value: 1 },
-    });
-    P.grade = comp.uniforms;
+    };
+    // one composite program per bloom setting, so no texture is fetched for a layer that is switched off
+    const comps = {};
+    const compFor = (bloom, wide) => {
+      const k = bloom ? (wide ? 'W' : 'B') : 'N';
+      return comps[k] || (comps[k] = mk(COMP, compU, Object.assign({}, GD, bloom ? { BLOOM: 1 } : {}, bloom && wide ? { WIDE: 1 } : {})));
+    };
+    P.grade = compU;
     let W = 1, H = 1;
     P.setSize = (w, h) => {
       W = Math.max(1, w); H = Math.max(1, h); P.scene.setSize(W, H);
@@ -149,9 +244,9 @@ const GFX = (() => {
           B.tSrc.value = e0.texture; B.uDir.value.set(0, 1 / e1.height); pass(blur, e1);
         }
       }
-      const U = comp.uniforms;
+      const U = compU;
       U.uBloom.value = bloom; U.uB2.value = bloom > 0 && wide ? 0.8 : 0; U.uTime.value = time; U.uAspect.value = W / H;
-      pass(comp, null);
+      pass(compFor(bloom > 0, wide), null);
     };
     return P;
   };

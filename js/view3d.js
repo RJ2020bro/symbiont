@@ -6,16 +6,33 @@
 // Graphics tiers (QUALITY in core.js, ?quality=low|medium|high): medium and high add PBR membranes and
 // organelles with runtime-made textures and a small environment map, an instanced sea bed and drifting
 // plankton, a planar reflection on the wet sea floor, emissive bloom and colour grading (js/gfx.js). Low
-// keeps the plain pipeline. A governor on smoothed frame time sheds reflections, then bloom, then
-// resolution when frames run slow, and slowly brings them back.
+// keeps the plain pipeline. A governor (GOV in gfx.js) measures the screen's own frame rate, and when frames
+// run slower than that it sheds one step at a time: reflections, the wide bloom layer, bloom, the PBR look
+// (sea bed and plankton hidden, plain cell shader and Lambert materials, built at load), the finishing
+// pass, then resolution, and slowly brings them back.
 'use strict';
 const V3 = (() => {
   const V = { on: false };
   if (typeof THREE === 'undefined' || new URLSearchParams(location.search).has('flat')) return V;
+  // ---------- quality tier, settled before the renderer exists: antialias is fixed when the context is
+  // made, so WebGL1 and software-rendered machines (which get the plain pipeline) must be known first.
+  // A throwaway WebGL2 context answers both questions and is released straight away. ----------
+  let TIER = QUALITY.tier;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl || typeof GFX === 'undefined' || !GFX) TIER = 'low';
+    else if (!QUALITY.pinned) {
+      // software rendering (no GPU) gets the plain pipeline
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (ext && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))) TIER = 'low';
+    }
+    const lose = gl && gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+  } catch (e) { TIER = 'low'; }
   let R;
   try {
-    // with the finishing chain on, the scene is antialiased in its own multisampled target instead
-    R = new THREE.WebGLRenderer({ antialias: !COARSE && QUALITY.tier === 'low', alpha: false, powerPreference: 'high-performance' });
+    // with the finishing chain on, the scene is antialiased in its own multisampled target instead, so the
+    // canvas's own MSAA buffer would be wasted; the plain pipeline keeps it as before (not on phones)
+    R = new THREE.WebGLRenderer({ antialias: !COARSE && TIER === 'low', alpha: false, powerPreference: 'high-performance' });
   } catch (e) { return V; }
   if (!R || !R.getContext()) return V;
   V.on = true;
@@ -23,17 +40,15 @@ const V3 = (() => {
   el.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block';
   document.body.insertBefore(el, document.body.firstChild);
   R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
-  // ---------- quality tier ----------
-  let TIER = QUALITY.tier;
-  if (!R.capabilities.isWebGL2 || !GFX) TIER = 'low';
-  if (!QUALITY.forced) {
-    // software rendering (no GPU) gets the plain pipeline
-    try { const gl = R.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); if (ext && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))) TIER = 'low'; } catch (e) {}
-  }
-  const HI = TIER === 'high', LO = TIER === 'low';
-  const FX = { post: !LO, bloom: !LO, wide: HI, refl: !LO, pbr: !LO };
+  if (!R.capabilities.isWebGL2) TIER = 'low';
+  // half-float render targets: linear bloom and the PMREM environment map need them
+  let HALF = false;
+  try { HALF = R.capabilities.isWebGL2 && (R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float')); } catch (e) {}
+  const HI = TIER === 'high', LO = TIER === 'low', PBR = !LO;
+  const FX = { post: !LO, bloom: !LO, wide: HI, refl: !LO, pbr: PBR };
   V.pr = Math.min(window.devicePixelRatio || 1, COARSE ? 1.25 : HI || LO ? 2 : 1.5);
-  const post = FX.post ? GFX.post(R, COARSE ? 0 : 4) : null;
+  const PR0 = V.pr;
+  const post = FX.post ? GFX.post(R, COARSE ? 0 : 4, HALF) : null;
   const FLOOR_Y = -110, mirror = FX.refl ? GFX.mirror(R, FLOOR_Y, HI ? 0.5 : 0.33) : null;
   const TIME = { value: 0 };
   const scene = new THREE.Scene();
@@ -98,26 +113,40 @@ const V3 = (() => {
     #endif
     c=mix(c,vec3(1.),max(uFlash,vFl));
     gl_FragColor=vec4(c,uOp*mix(1.,mix(.38,1.,f),uGlass));}`;
-  const SURF = FX.pbr ? GFX.surface() : null;
+  const SURF = PBR ? GFX.surface() : null;
   const ENV = { hi: { value: new THREE.Color('#a8a098') }, lo: { value: new THREE.Color('#0d0a08') } };
   const LD = new THREE.Vector3(-0.4, 0.9, 0.3);
+  // Every material on the PBR tiers comes as a pair: the PBR one and a plain twin (the cell shader without
+  // PBR, or Lambert), so the governor can swap the whole scene to the cheaper look in one step.
+  const TWIN = new Map(), PBRSET = new Set();
+  function pair(a, b) { if (a !== b) { TWIN.set(a, b); TWIN.set(b, a); PBRSET.add(a); } return [a, b]; }
+  function mkCellMat(pbr, col, rim, core, wob, op, glass) {
+    return new THREE.ShaderMaterial({ vertexShader: CELL_VS, fragmentShader: CELL_FS, transparent: op < 1 || glass > 0, depthWrite: op >= 1 && !glass,
+      defines: pbr ? { PBR: 1 } : {}, extensions: { derivatives: pbr },
+      uniforms: { uT: TIME, uWob: { value: wob }, uCol: { value: C(col) }, uRim: { value: C(rim) }, uCore: { value: C(core) }, uLd: { value: LD }, uFlash: { value: 0 }, uOp: { value: op }, uGlass: { value: glass },
+        uSurf: { value: SURF }, uEnvHi: ENV.hi, uEnvLo: ENV.lo, uBump: { value: 0.1 } } });
+  }
   const cellMats = new Map();
   function cellMat(col, rim, core, wob = 0.06, op = 1, glass = 0) {
     const key = col + rim + core + wob + op + glass;
-    if (cellMats.has(key)) return cellMats.get(key);
-    const m = new THREE.ShaderMaterial({ vertexShader: CELL_VS, fragmentShader: CELL_FS, transparent: op < 1 || glass > 0, depthWrite: op >= 1 && !glass,
-      defines: FX.pbr ? { PBR: 1 } : {}, extensions: { derivatives: FX.pbr },
-      uniforms: { uT: TIME, uWob: { value: wob }, uCol: { value: C(col) }, uRim: { value: C(rim) }, uCore: { value: C(core) }, uLd: { value: LD }, uFlash: { value: 0 }, uOp: { value: op }, uGlass: { value: glass },
-        uSurf: { value: SURF }, uEnvHi: ENV.hi, uEnvLo: ENV.lo, uBump: { value: 0.1 } } });
-    cellMats.set(key, m); return m;
+    let e = cellMats.get(key);
+    if (!e) {
+      const lite = mkCellMat(false, col, rim, core, wob, op, glass);
+      e = PBR ? pair(mkCellMat(true, col, rim, core, wob, op, glass), lite) : [lite, lite];
+      cellMats.set(key, e);
+    }
+    return FX.pbr ? e[0] : e[1];
   }
-  const flashMat = new Map(); // per-object clones only while an enemy flashes white
   const lam = new Map();
   function solid(col, emi = 0) {
-    const key = col + emi; if (lam.has(key)) return lam.get(key);
-    const m = FX.pbr ? new THREE.MeshStandardMaterial({ color: C(col), emissive: C(col).multiplyScalar(emi), roughness: 0.85, metalness: 0, roughnessMap: SURF, bumpMap: SURF, bumpScale: 0.8, envMapIntensity: 0.35 })
-      : new THREE.MeshLambertMaterial({ color: C(col), emissive: C(col).multiplyScalar(emi) });
-    lam.set(key, m); return m;
+    const key = col + emi;
+    let e = lam.get(key);
+    if (!e) {
+      const lite = new THREE.MeshLambertMaterial({ color: C(col), emissive: C(col).multiplyScalar(emi) });
+      e = PBR ? pair(new THREE.MeshStandardMaterial({ color: C(col), emissive: C(col).multiplyScalar(emi), roughness: 0.85, metalness: 0, roughnessMap: SURF, bumpMap: SURF, bumpScale: 0.8, envMapIntensity: 0.35 }), lite) : [lite, lite];
+      lam.set(key, e);
+    }
+    return FX.pbr ? e[0] : e[1];
   }
   const glow = col => new THREE.MeshBasicMaterial({ color: C(col), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
   function radialTex(inner, outer, n = 128) {
@@ -197,7 +226,8 @@ const V3 = (() => {
   // Pebbles and microbial mounds scattered in clusters over the floor (one draw call, placed once) and
   // drifting diatoms whose sway and spin run in the vertex shader, so neither costs any work per frame.
   let decor = null, plankton = null;
-  if (FX.pbr) {
+  const PT = { value: 0 }; // plankton clock: held still when the player asks for reduced motion
+  if (PBR) {
     let sd = 1234567; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const vh = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
     const vn = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
@@ -224,7 +254,7 @@ const V3 = (() => {
     const dia = new THREE.CylinderGeometry(1, 1, 0.32, 10, 1);
     const diaMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0, emissive: 0x1c2a22, roughnessMap: SURF, envMapIntensity: 0.6 });
     diaMat.onBeforeCompile = sh => {
-      sh.uniforms.uT = TIME;
+      sh.uniforms.uT = PT;
       sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nfloat sA=uT*(.25+fract(instanceMatrix[3].x*.013)*.6);mat2 sR=mat2(cos(sA),-sin(sA),sin(sA),cos(sA));objectNormal.xz=sR*objectNormal.xz;objectNormal.xy=sR*objectNormal.xy;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz=sR*transformed.xz;transformed.xy=sR*transformed.xy;')
@@ -323,13 +353,18 @@ const V3 = (() => {
     // light from the surface for the PBR reflections, the sea-bed tint and the era's colour grade
     ENV.hi.value.copy(a).lerp(C('#ffffff'), 0.55); ENV.lo.value.copy(b);
     if (decor) decor.material.color.copy(a).lerp(C('#a89888'), 0.45).multiplyScalar(1.1);
-    if (FX.pbr) buildEnv();
+    if (PBR) buildEnv();
     if (post) { const K = GRADES[E.hazard] || {}, U = post.grade; U.uGain.value.fromArray(K.gain || [1.03, 1.01, 0.98]); U.uSat.value = K.sat || 1.08; U.uHigh.value.fromArray(K.high || [0.014, 0.006, -0.01]); }
   }
   const GRADES = { ice: { gain: [0.98, 1, 1.05], sat: 0.96, high: [-0.004, 0.006, 0.016] }, impact: { gain: [1.06, 0.99, 0.94], sat: 1.12, high: [0.02, 0.006, -0.014] }, oxygen: { gain: [1, 1.02, 1.02], high: [0.004, 0.012, 0.01] } };
-  // small environment map (PMREM) of the era's light, for the standard materials
-  let pmrem = null, envRT = null, envScene = null;
+  // small environment map (PMREM) of the era's light, for the standard materials. PMREM renders to
+  // half-float targets, so GPUs that cannot do that go without it (the lights still shade the materials).
+  // While the governor has the plain look on, the rebuild waits until PBR comes back.
+  let pmrem = null, envRT = null, envScene = null, envStale = true;
   function buildEnv() {
+    if (!HALF) return;
+    if (!FX.pbr) { envStale = true; return; }
+    envStale = false;
     if (!pmrem) {
       pmrem = new THREE.PMREMGenerator(R); envScene = new THREE.Scene();
       envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uHi: ENV.hi, uLo: ENV.lo },
@@ -339,11 +374,32 @@ const V3 = (() => {
     const rt = pmrem.fromScene(envScene, 0.02, 0.1, 100);
     if (envRT) envRT.dispose(); envRT = rt; scene.environment = rt.texture;
   }
+  // the plain look: sea bed and plankton hidden, every paired material swapped to its plain twin
+  function setPBR(on) {
+    if (!PBR || FX.pbr === on) return;
+    FX.pbr = on;
+    if (decor) decor.visible = on;
+    if (plankton) plankton.visible = on;
+    scene.traverse(o => { const m = o.material; if (m && TWIN.has(m) && PBRSET.has(m) !== on) o.material = TWIN.get(m); });
+    if (!on) scene.environment = null;
+    else if (envStale) buildEnv();
+    else if (envRT) scene.environment = envRT.texture;
+  }
+  // compile the plain twins' programs now (cell shader, its instanced form, Lambert), in a stand-in scene
+  // with the same kinds of light and fog, so the governor's swap later does not stall on shader compiles
+  if (PBR) {
+    try {
+      const ws = new THREE.Scene(); ws.fog = new THREE.Fog(0, 1, 2); ws.add(new THREE.HemisphereLight(), new THREE.DirectionalLight());
+      const wc = mkCellMat(false, '#fff', '#fff', '#000', 0.06, 1, 0), wi = new THREE.InstancedMesh(G.lo, wc, 1); wi.setColorAt(0, new THREE.Color(0));
+      ws.add(new THREE.Mesh(G.lo, wc), wi, new THREE.Mesh(G.lo, new THREE.MeshLambertMaterial()));
+      R.compile(ws, cam);
+    } catch (e) {}
+  }
 
   // ---------- frame output: mirror, scene, bloom and grading ----------
   let HIDE = null;
   function present(t) {
-    TIME.value = t;
+    TIME.value = t; PT.value = REDUCED_MOTION ? 0 : t;
     if (mirror && FX.refl) {
       if (!HIDE) { HIDE = [floor, shadows, motes]; if (decor) HIDE.push(decor); if (plankton) HIDE.push(plankton); }
       mirror.render(scene, cam, HIDE); floorU.uRM.value.copy(mirror.mat); floorU.uRS.value = HI ? 0.3 : 0.24;
@@ -351,33 +407,32 @@ const V3 = (() => {
     if (post && FX.post) { R.setRenderTarget(post.scene); R.render(scene, cam); post.finish(FX.bloom ? (HI ? 0.9 : 0.75) : 0, FX.wide, t); }
     else { R.setRenderTarget(null); R.render(scene, cam); }
   }
-  // ---------- governor: smoothed frame time over ~20 ms for ~2 s sheds one step (reflections, then
-  // bloom, then resolution, then the finishing pass); steady frames for a while bring the last one back,
-  // waiting longer each time a restored step has to be dropped again ----------
-  const DROPS = [];
-  let ema = 16.7, slowFor = 0, okFor = 0, clock = 0, lastUp = -1e9, upWait = 10000;
-  function degrade() {
-    if (FX.refl) { FX.refl = false; DROPS.push('refl'); }
-    else if (FX.bloom) { FX.bloom = false; DROPS.push('bloom'); }
-    else if (V.pr > 0.75) { V.pr = Math.max(0.75, V.pr - 0.25); size(); DROPS.push('res'); }
-    else if (FX.post && post) { FX.post = false; DROPS.push('post'); }
-    else return false;
-    return true;
+  // ---------- governor (GOV in gfx.js): one step at a time, cheapest loss first ----------
+  // reflections, the wide bloom layer (high), bloom, the PBR look, the finishing pass (colour grade), then
+  // render resolution 0.25 at a time down to 0.75, as the plain pipeline did before the upgrade
+  const STEPS = [];
+  if (mirror) STEPS.push('refl');
+  if (post && HI) STEPS.push('wide');
+  if (post) STEPS.push('bloom');
+  if (PBR) STEPS.push('lite');
+  if (post) STEPS.push('post');
+  for (let i = 1; PR0 - 0.25 * i >= 0.75 - 1e-6; i++) STEPS.push('res' + i);
+  const gov = QUALITY.forced ? null : GOV(STEPS, { grace: 2500 });
+  function apply(D) {
+    FX.refl = !!mirror && !D.has('refl');
+    FX.wide = HI && !D.has('wide');
+    FX.bloom = !!post && !D.has('bloom');
+    FX.post = !!post && !D.has('post');
+    setPBR(PBR && !D.has('lite'));
+    let n = 0; D.forEach(k => { if (k.slice(0, 3) === 'res') n++; });
+    const pr = Math.max(Math.min(PR0, 0.75), PR0 - 0.25 * n);
+    if (pr !== V.pr) { V.pr = pr; size(); }
   }
-  function upgrade() {
-    const k = DROPS.pop(); if (!k) return false;
-    if (k === 'res') { V.pr += 0.25; size(); } else FX[k] = true;
-    return true;
-  }
-  V.lower = degrade;
-  V.govern = dt => {
-    if (QUALITY.forced || !(dt > 0) || dt > 250) return;
-    clock += dt; ema += (dt - ema) * 0.05;
-    if (ema > 20) { slowFor += dt; okFor = 0; } else { slowFor = 0; okFor = ema < 17.5 ? okFor + dt : 0; }
-    if (slowFor > 2000) { slowFor = 0; okFor = 0; ema = 17; if (degrade() && clock - lastUp < 20000) upWait = Math.min(upWait * 2, 160000); }
-    else if (okFor > upWait && DROPS.length) { okFor = 0; if (upgrade()) lastUp = clock; }
-  };
-  V.gfx = () => ({ tier: TIER, forced: QUALITY.forced, post: !!(post && FX.post), bloom: !!(post && FX.post && FX.bloom), refl: !!(mirror && FX.refl), pbr: FX.pbr, pr: V.pr, drops: DROPS.slice() });
+  V.govern = dt => { if (gov && gov.feed(dt)) apply(new Set(gov.dropped)); };
+  V.gfx = () => ({ tier: TIER, forced: QUALITY.forced, post: !!(post && FX.post), bloom: !!(post && FX.post && FX.bloom), wide: !!(post && FX.post && FX.bloom && FX.wide),
+    refl: !!(mirror && FX.refl), pbr: FX.pbr, half: HALF, pr: V.pr, steps: STEPS.slice(), drops: gov ? gov.dropped.slice() : [], locked: gov ? gov.locked.slice() : [], base: gov ? gov.base : 0 });
+  // test hook: show the same frame with a given set of steps shed (used to compare tiers on one picture)
+  window.__symGfxSet = names => apply(new Set(names));
   window.__symGfx = V.gfx;
   const MOTES = [['#cfc6ff', 4, 0.7], ['#ffcf9e', 5, 0.5], ['#fff0d8', 5, 0.45], ['#b9ffb0', 7, 0.55], ['#ffffff', 10, 0.75],
     ['#bfe4ff', 6, 0.5], ['#efe0a0', 6, 0.55], ['#ffd590', 5, 0.45], ['#ff8a3a', 8, 0.85], ['#ffc8c8', 6, 0.5]];
@@ -386,14 +441,14 @@ const V3 = (() => {
 
   V.render = function (g) {
     const t = g.t, p = g.p, E = ERAS[g.era];
-    if (g.era !== lastEra) { lastEra = g.era; eraLook(E); }
+    if (g.era !== lastEra) { lastEra = g.era; eraLook(E); if (gov) gov.grace(2500); }
     const sh = REDUCED_MOTION ? 0 : g.cam.shake, sx = sh ? rand(-sh, sh) : 0, sy = sh ? rand(-sh, sh) : 0;
     // merge moment: the camera swoops low over your cell while the partner spirals in
     let zoom = BASE_ZOOM, tilt = TILT, cx0 = g.cam.x, cy0 = g.cam.y;
     if (g.cine) { const k = g.cine.t / g.cine.max, e = Math.sin(Math.min(1, k * 1.15) * Math.PI); zoom = BASE_ZOOM * (1 - 0.62 * e); tilt = TILT + 0.5 * e; cx0 += (p.x - cx0) * e; cy0 += (p.y - cy0) * e; }
     aimCamera(cx0 + sx, cy0 + sy, zoom, tilt);
     floorU.uT.value = t; motes.rotation.y = 0; motes.position.x = Math.sin(t * 0.07) * 40; motes.position.z = Math.sin(t * (g.era === 4 || g.era === 8 ? 0.16 : 0.05)) * 60;
-    for (const m of cellMats.values()) m.uniforms.uT.value = t;
+    TIME.value = t;
     resetPools(); shadows.count = shots.count = orbs.count = sparks.count = allyMesh.count = linkMesh.count = 0;
 
     // zones
@@ -519,7 +574,7 @@ const V3 = (() => {
     if (lastEra !== -2) { lastEra = -2; eraLook({ bg: ['#3d2a1c', '#0d0a08'] }); }
     const cxW = WORLD.w / 2, cyW = WORLD.h / 2;
     aimCamera(cxW, cyW - innerHeight * 0.02);
-    for (const m of cellMats.values()) m.uniforms.uT.value = t;
+    TIME.value = t;
     floorU.uT.value = t;
     const h = titleGroup.hero, s = Math.min(innerWidth * 0.17, innerHeight * 0.09);
     h.position.set(cxW, 30, cyW + innerHeight * 0.06); h.scale.set(s, s * 0.82, s); h.rotation.y = t * 0.25;

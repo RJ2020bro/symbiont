@@ -263,7 +263,8 @@ $('speedSel').oninput = () => {
   try { localStorage.setItem('symbiont_speed', gameSpeed); } catch (e) {}
 };
 
-// 3D view: its governor watches smoothed frame time and sheds reflections, bloom, then resolution.
+// 3D view: its governor (GOV in gfx.js) learns the screen's own frame rate, then sheds one effect at a time
+// (reflections, bloom, the PBR look, the finishing pass, resolution) only when frames run slower than that.
 // 2D view: if the median frame over ~1.5 s is slower than 45 fps, draw at a lower pixel density.
 const frameTimes = [];
 let lastFrameAt = 0;

@@ -11,14 +11,15 @@ let renderScale = COARSE ? 1.5 : 2;
 // Graphics tier for the 3D view: high (desktops), medium (phones, tablets, modest laptops) or low (weak
 // devices: the plain pipeline the game had before the graphics upgrade). ?quality=low|medium|high pins a
 // tier and turns off the frame-time governor; otherwise view3d.js steps features down when frames run slow.
+// Adding &auto to a pinned tier keeps the governor running (used by the tests).
 const QUALITY = (() => {
-  let q = null; try { q = new URLSearchParams(location.search).get('quality'); } catch (e) {}
-  const forced = q === 'low' || q === 'medium' || q === 'high' ? q : null;
+  let q = null, auto = false; try { const sp = new URLSearchParams(location.search); q = sp.get('quality'); auto = sp.has('auto'); } catch (e) {}
+  const pinned = q === 'low' || q === 'medium' || q === 'high' ? q : null;
   const mem = navigator.deviceMemory || 0, cores = navigator.hardwareConcurrency || 0;
   let tier = 'high';
   if ((mem && mem <= 2) || (!COARSE && cores && cores <= 2)) tier = 'low';
   else if (COARSE || (mem && mem < 4) || (cores && cores < 4)) tier = 'medium';
-  return { tier: forced || tier, forced: !!forced };
+  return { tier: pinned || tier, pinned: !!pinned, forced: !!pinned && !auto };
 })();
 const SAFE = { t: 0 };
 // Era story sheets. Automated test runs skip them unless they ask (window.__symStory).
