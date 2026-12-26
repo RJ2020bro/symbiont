@@ -57,9 +57,13 @@ No build step and no dependencies; the scripts load in order and also work from 
 | `js/ui.js` | input, quiz/cards/pause, frame loop, test hooks |
 | `js/classroom.js` | pre/post quiz and CSV |
 | `js/post.js` | WebGL finishing pass: caustics, gloss from a height field, bloom, fog banks (Snowball Earth, Great Oxidation), ACES filmic, vignette, grain. Falls back to the plain canvas if WebGL is missing or frames stay slow |
+| `js/view3d.js` | the 3D view (three.js): cells, sea floor, instanced sea bed and plankton, quality tiers and the frame-time governor |
+| `js/gfx.js` | 3D finishing toolkit: runtime PBR surface texture, planar floor mirror, half-res bloom, tone shoulder and colour grading |
 | `js/audio.js` | sound effects |
 
 Performance: about 4-5 ms per frame in a 50-enemy stress test (headless Chromium, software rendering), under a third of the 16.7 ms budget. If the median frame goes over 22 ms on a high-DPI phone, it lowers render resolution automatically.
+
+Graphics tiers (3D view): **high** on desktops (PBR membranes and organelles, instanced sea bed and plankton, floor reflections at half resolution, wide bloom, colour grading, 4x MSAA), **medium** on phones, tablets and modest laptops (the same with reflections at a third of the resolution and a single bloom layer, pixel ratio capped at 1.25 on phones), **low** on weak devices and software rendering (the plain pipeline). When smoothed frame time stays over about 20 ms for 2 seconds it sheds reflections, then bloom, then resolution, and brings them back after a long stretch of steady frames. Add `?quality=low`, `?quality=medium` or `?quality=high` to the address to pin a tier.
 
 ## itch.io (the G4C submission format)
 Zip `index.html` together with the `js/` folder, then on itch.io: New project, Kind: HTML, upload the zip, tick "This file will be played in the browser", set the viewport to 1280×800, and turn on the fullscreen button.
