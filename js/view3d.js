@@ -3,13 +3,36 @@
 // sea floor far below, drifting particles at many depths, falling meteors, and era-coloured light.
 // The 2D canvas stays on top for the HUD and a few overlays. If WebGL is missing, V3.on stays false and the
 // old 2D renderer draws everything.
+// Graphics tiers (QUALITY in core.js, ?quality=low|medium|high): medium and high add PBR membranes and
+// organelles with runtime-made textures and a small environment map, an instanced sea bed and drifting
+// plankton, a planar reflection on the wet sea floor, emissive bloom and colour grading (js/gfx.js). Low
+// keeps the plain pipeline. A governor (GOV in gfx.js) measures the screen's own frame rate, and when frames
+// run slower than that it sheds one step at a time: reflections, the wide bloom layer, bloom, the PBR look
+// (sea bed and plankton hidden, plain cell shader and Lambert materials, built at load), the finishing
+// pass, then resolution, and slowly brings them back.
 'use strict';
 const V3 = (() => {
   const V = { on: false };
   if (typeof THREE === 'undefined' || new URLSearchParams(location.search).has('flat')) return V;
+  // ---------- quality tier, settled before the renderer exists: antialias is fixed when the context is
+  // made, so WebGL1 and software-rendered machines (which get the plain pipeline) must be known first.
+  // A throwaway WebGL2 context answers both questions and is released straight away. ----------
+  let TIER = QUALITY.tier;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl || typeof GFX === 'undefined' || !GFX) TIER = 'low';
+    else if (!QUALITY.pinned) {
+      // software rendering (no GPU) gets the plain pipeline
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (ext && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))) TIER = 'low';
+    }
+    const lose = gl && gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+  } catch (e) { TIER = 'low'; }
   let R;
   try {
-    R = new THREE.WebGLRenderer({ antialias: !COARSE, alpha: false, powerPreference: 'high-performance' });
+    // with the finishing chain on, the scene is antialiased in its own multisampled target instead, so the
+    // canvas's own MSAA buffer would be wasted; the plain pipeline keeps it as before (not on phones)
+    R = new THREE.WebGLRenderer({ antialias: !COARSE && TIER === 'low', alpha: false, powerPreference: 'high-performance' });
   } catch (e) { return V; }
   if (!R || !R.getContext()) return V;
   V.on = true;
@@ -17,42 +40,113 @@ const V3 = (() => {
   el.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block';
   document.body.insertBefore(el, document.body.firstChild);
   R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
-  V.pr = Math.min(window.devicePixelRatio || 1, COARSE ? 1.25 : 2);
+  if (!R.capabilities.isWebGL2) TIER = 'low';
+  // half-float render targets: linear bloom and the PMREM environment map need them
+  let HALF = false;
+  try { HALF = R.capabilities.isWebGL2 && (R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float')); } catch (e) {}
+  const HI = TIER === 'high', LO = TIER === 'low', PBR = !LO;
+  const FX = { post: !LO, bloom: !LO, wide: HI, refl: !LO, pbr: PBR };
+  V.pr = Math.min(window.devicePixelRatio || 1, COARSE ? 1.25 : HI || LO ? 2 : 1.5);
+  const PR0 = V.pr;
+  const post = FX.post ? GFX.post(R, COARSE ? 0 : 4, HALF) : null;
+  const FLOOR_Y = -110, mirror = FX.refl ? GFX.mirror(R, FLOOR_Y, HI ? 0.5 : 0.33) : null;
+  const TIME = { value: 0 };
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(34, 1, 10, 6000);
   const TILT = 0.4, FLOOR = -110, C = h => new THREE.Color(h);
   scene.fog = new THREE.Fog(0x000000, 900, 2600);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x223344, 0.9); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff2dd, 1.3); sun.position.set(-0.5, 1, -0.35); scene.add(sun);
-  function size() { R.setPixelRatio(V.pr); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+  const DB = new THREE.Vector2();
+  function size() {
+    R.setPixelRatio(V.pr); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+    R.getDrawingBufferSize(DB); if (post) post.setSize(DB.x, DB.y); if (mirror) mirror.setSize(DB.x, DB.y);
+  }
   addEventListener('resize', size); size();
-  V.lower = () => { if (V.pr <= 0.75) return false; V.pr = Math.max(0.75, V.pr - 0.25); size(); return true; };
 
   // ---------- materials ----------
   // Living membrane: wrap lighting, a bright rim where the surface turns away (fresnel), a darker
   // core showing through, gentle wobble in the vertex shader. Cheap enough for dozens of cells.
-  const CELL_VS = `uniform float uT,uWob;varying vec3 vN,vV;varying float vY;
+  // With PBR on (medium/high), the membrane also gets a runtime-made surface texture (triplanar, so no
+  // seams): plates and grooves bump the normal, roughness drives a GGX highlight, a sharp wet sheen
+  // lobe, fresnel-weighted reflection of the era's light, and cavity darkening in the grooves.
+  // Instanced copies (the many-celled body) read a white flash from the instance colour.
+  const CELL_VS = `uniform float uT,uWob;varying vec3 vN,vV,vVP,vO;varying float vY,vFl;
     void main(){vec3 p=position;float w=sin(p.x*3.1+uT*2.3)*sin(p.z*2.7+uT*1.7)*sin(p.y*2.+uT*1.3);p+=normal*w*uWob;
-    vec4 mv=modelViewMatrix*vec4(p,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);vY=p.y;gl_Position=projectionMatrix*mv;}`;
-  const CELL_FS = `uniform vec3 uCol,uRim,uCore,uLd;uniform float uFlash,uOp,uGlass;varying vec3 vN,vV;varying float vY;
-    void main(){vec3 n=normalize(vN);float f=pow(1.-max(dot(n,vV),0.),2.2);float d=dot(n,normalize(uLd))*.5+.5;
+    vO=p;vec4 lp=vec4(p,1.);vec3 nn=normal;vFl=0.;
+    #ifdef USE_INSTANCING
+    lp=instanceMatrix*lp;nn=mat3(instanceMatrix)*nn;
+    #endif
+    #ifdef USE_INSTANCING_COLOR
+    vFl=instanceColor.r;
+    #endif
+    vec4 mv=modelViewMatrix*lp;vN=normalize(normalMatrix*nn);vVP=mv.xyz;vV=normalize(-mv.xyz);vY=p.y;gl_Position=projectionMatrix*mv;}`;
+  const CELL_FS = `uniform vec3 uCol,uRim,uCore,uLd;uniform float uFlash,uOp,uGlass;varying vec3 vN,vV,vVP,vO;varying float vY,vFl;
+    #ifdef PBR
+    uniform sampler2D uSurf;uniform vec3 uEnvHi,uEnvLo;uniform float uBump;
+    vec4 cTri(vec3 p,vec3 w){return texture2D(uSurf,p.zy)*w.x+texture2D(uSurf,p.xz)*w.y+texture2D(uSurf,p.xy)*w.z;}
+    #endif
+    void main(){vec3 n=normalize(vN);
+    #ifdef PBR
+    vec3 tw=abs(normalize(vO+1e-4));tw=tw*tw*tw;tw/=dot(tw,vec3(1.));
+    vec4 S=cTri(vO*.62,tw);
+    vec3 dx=dFdx(vVP),dy=dFdy(vVP);float hx=dFdx(S.r),hy=dFdy(S.r);
+    float os=length(dx)/max(length(dFdx(vO)),1e-5);
+    vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);
+    n=normalize(abs(det)*n-sign(det)*(hx*r1+hy*r2)*os*uBump);
+    if(dot(n,vV)<0.)n=normalize(vN);
+    #endif
+    float f=pow(1.-max(dot(n,vV),0.),2.2);float d=dot(n,normalize(uLd))*.5+.5;
     vec3 c=mix(uCore,uCol,smoothstep(0.,.75,f+.25))*(.55+.6*d);c+=uRim*f*1.1;
-    float s=pow(max(dot(reflect(-normalize(uLd),n),vV),0.),28.);c+=vec3(1.)*s*.45;c=mix(c,vec3(1.),uFlash);
+    #ifdef PBR
+    float rough=mix(.2,.62,S.g),a=rough*rough,a2=a*a;vec3 L=normalize(uLd),H=normalize(L+vV);
+    float nh=max(dot(n,H),0.),nl=max(dot(n,L),0.),nv=max(dot(n,vV),1e-3);
+    float dd=nh*nh*(a2-1.)+1.,D=a2/(3.14159*dd*dd),k=a*.5,Vis=.25/((nl*(1.-k)+k)*(nv*(1.-k)+k));
+    float F=.04+.96*pow(1.-max(dot(H,vV),0.),5.);
+    c+=vec3(1.,.97,.92)*min(D*Vis*F*nl,2.5)*.5;
+    c+=vec3(1.)*(pow(nh,180.)*.3+pow(nh,24.)*.18)*nl;
+    vec3 rw=(vec4(reflect(-vV,n),0.)*viewMatrix).xyz;
+    c+=mix(uEnvLo,uEnvHi,smoothstep(-.2,.9,rw.y))*(.04+.96*pow(1.-nv,5.))*(1.-rough)*.5;
+    c*=1.-.2*S.b;
+    #else
+    float s=pow(max(dot(reflect(-normalize(uLd),n),vV),0.),28.);c+=vec3(1.)*s*.45;
+    #endif
+    c=mix(c,vec3(1.),max(uFlash,vFl));
     gl_FragColor=vec4(c,uOp*mix(1.,mix(.38,1.,f),uGlass));}`;
+  const SURF = PBR ? GFX.surface() : null;
+  const ENV = { hi: { value: new THREE.Color('#a8a098') }, lo: { value: new THREE.Color('#0d0a08') } };
   const LD = new THREE.Vector3(-0.4, 0.9, 0.3);
+  // Every material on the PBR tiers comes as a pair: the PBR one and a plain twin (the cell shader without
+  // PBR, or Lambert), so the governor can swap the whole scene to the cheaper look in one step.
+  const TWIN = new Map(), PBRSET = new Set();
+  function pair(a, b) { if (a !== b) { TWIN.set(a, b); TWIN.set(b, a); PBRSET.add(a); } return [a, b]; }
+  function mkCellMat(pbr, col, rim, core, wob, op, glass) {
+    return new THREE.ShaderMaterial({ vertexShader: CELL_VS, fragmentShader: CELL_FS, transparent: op < 1 || glass > 0, depthWrite: op >= 1 && !glass,
+      defines: pbr ? { PBR: 1 } : {}, extensions: { derivatives: pbr },
+      uniforms: { uT: TIME, uWob: { value: wob }, uCol: { value: C(col) }, uRim: { value: C(rim) }, uCore: { value: C(core) }, uLd: { value: LD }, uFlash: { value: 0 }, uOp: { value: op }, uGlass: { value: glass },
+        uSurf: { value: SURF }, uEnvHi: ENV.hi, uEnvLo: ENV.lo, uBump: { value: 0.1 } } });
+  }
   const cellMats = new Map();
   function cellMat(col, rim, core, wob = 0.06, op = 1, glass = 0) {
     const key = col + rim + core + wob + op + glass;
-    if (cellMats.has(key)) return cellMats.get(key);
-    const m = new THREE.ShaderMaterial({ vertexShader: CELL_VS, fragmentShader: CELL_FS, transparent: op < 1 || glass > 0, depthWrite: op >= 1 && !glass,
-      uniforms: { uT: { value: 0 }, uWob: { value: wob }, uCol: { value: C(col) }, uRim: { value: C(rim) }, uCore: { value: C(core) }, uLd: { value: LD }, uFlash: { value: 0 }, uOp: { value: op }, uGlass: { value: glass } } });
-    cellMats.set(key, m); return m;
+    let e = cellMats.get(key);
+    if (!e) {
+      const lite = mkCellMat(false, col, rim, core, wob, op, glass);
+      e = PBR ? pair(mkCellMat(true, col, rim, core, wob, op, glass), lite) : [lite, lite];
+      cellMats.set(key, e);
+    }
+    return FX.pbr ? e[0] : e[1];
   }
-  const flashMat = new Map(); // per-object clones only while an enemy flashes white
   const lam = new Map();
   function solid(col, emi = 0) {
-    const key = col + emi; if (lam.has(key)) return lam.get(key);
-    const m = new THREE.MeshLambertMaterial({ color: C(col), emissive: C(col).multiplyScalar(emi) }); lam.set(key, m); return m;
+    const key = col + emi;
+    let e = lam.get(key);
+    if (!e) {
+      const lite = new THREE.MeshLambertMaterial({ color: C(col), emissive: C(col).multiplyScalar(emi) });
+      e = PBR ? pair(new THREE.MeshStandardMaterial({ color: C(col), emissive: C(col).multiplyScalar(emi), roughness: 0.85, metalness: 0, roughnessMap: SURF, bumpMap: SURF, bumpScale: 0.8, envMapIntensity: 0.35 }), lite) : [lite, lite];
+      lam.set(key, e);
+    }
+    return FX.pbr ? e[0] : e[1];
   }
   const glow = col => new THREE.MeshBasicMaterial({ color: C(col), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
   function radialTex(inner, outer, n = 128) {
@@ -70,16 +164,22 @@ const V3 = (() => {
   };
 
   // ---------- floor: the sea bed far below, era tinted, with moving caustic light ----------
-  const floorU = { uA: { value: C('#3d2a1c') }, uB: { value: C('#0d0a08') }, uT: { value: 0 }, uW: { value: new THREE.Vector2(WORLD.w, WORLD.h) } };
+  const floorU = { uA: { value: C('#3d2a1c') }, uB: { value: C('#0d0a08') }, uT: { value: 0 }, uW: { value: new THREE.Vector2(WORLD.w, WORLD.h) },
+    uRefl: { value: mirror ? mirror.rt.texture : null }, uRM: { value: new THREE.Matrix4() }, uRS: { value: 0 } };
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.w + 3000, WORLD.h + 3000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: floorU, fog: false,
-    vertexShader: 'varying vec2 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: `uniform vec3 uA,uB;uniform float uT;uniform vec2 uW;varying vec2 vP;
+    vertexShader: 'uniform mat4 uRM;varying vec2 vP;varying vec4 vR;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xz;vR=uRM*w;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader: `uniform vec3 uA,uB;uniform float uT,uRS;uniform vec2 uW;uniform sampler2D uRefl;varying vec2 vP;varying vec4 vR;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       float cau(vec2 p,float t){float c=0.;for(int k=0;k<2;k++){p=p*1.6+vec2(sin(t*.7+p.y),cos(t*.6+p.x));c+=abs(sin(p.x)*sin(p.y));}return pow(1.-c/2.,6.);}
       void main(){vec2 q=vP/uW;float r=length(q-.5)*1.25;vec3 c=mix(uA*1.25,uB,smoothstep(.0,.95,r));
         float g=n(vP*.004)*.6+n(vP*.013)*.4;c*=.75+.5*g;c+=uA*cau(vP*.006,uT*.6)*.9;
-        float edge=max(max(-q.x,q.x-1.),max(-q.y,q.y-1.));c*=1.-smoothstep(0.,.06,edge)*.6;gl_FragColor=vec4(c,1.);}`}));
+        float edge=max(max(-q.x,q.x-1.),max(-q.y,q.y-1.));c*=1.-smoothstep(0.,.06,edge)*.6;
+        // planar reflection of the swimmers above in the wet mud: rippled, softened, faded at the edges
+        if(uRS>0.){vec2 rq=vR.xy/vR.w+(vec2(n(vP*.02+uT*.3),n(vP*.02-vec2(uT*.25)))-.5)*.014;
+          vec3 rc=texture2D(uRefl,rq).rgb*.5+(texture2D(uRefl,rq+vec2(.004,0.)).rgb+texture2D(uRefl,rq-vec2(.004,0.)).rgb)*.25;
+          vec2 eg=smoothstep(0.,.06,rq)*(1.-smoothstep(.94,1.,rq));c+=rc*uRS*eg.x*eg.y*(.65+.35*g)*(1.-smoothstep(0.,.06,edge));}
+        gl_FragColor=vec4(c,1.);}`}));
   floor.position.set(WORLD.w / 2, FLOOR, WORLD.h / 2); scene.add(floor);
   // the edge of the play area: a faint line at swimming depth
   const border = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(WORLD.w, 0, 0), new THREE.Vector3(WORLD.w, 0, WORLD.h), new THREE.Vector3(0, 0, WORLD.h)]),
@@ -107,11 +207,70 @@ const V3 = (() => {
   const sparks = inst(G.lo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), 500);
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), COL = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
   function put(im, x, y, z, sx, sy = sx, sz = sx, col) { const i = im.count; if (i >= im.instanceMatrix.count) return; P3.set(x, y, z); S3.set(sx, sy, sz); Q.identity(); M4.compose(P3, Q, S3); im.setMatrixAt(i, M4); if (col) im.setColorAt(i, COL.set(col)); im.count++; }
+  // the many-celled body: one instanced draw for all allied cells and one for the strands joining them
+  const allyMesh = inst(G.sphere, cellMat('#6fcfac', '#c4f5e3', '#1e5a48', 0.08), 48); allyMesh.setColorAt(0, COL.setRGB(0, 0, 0));
+  const linkMesh = inst(G.cyl, new THREE.MeshBasicMaterial({ color: 0x8fe3c4, transparent: true, opacity: 0.35, depthWrite: false }), 48);
+  const DIR = new THREE.Vector3();
+  function putLink(ax, az, bx, bz, y) {
+    const i = linkMesh.count; if (i >= linkMesh.instanceMatrix.count) return;
+    DIR.set(ax - bx, 0, az - bz); const L = DIR.length() || 1; DIR.multiplyScalar(1 / L);
+    Q.setFromUnitVectors(UP, DIR); P3.set((ax + bx) / 2, y, (az + bz) / 2); S3.set(2, L, 2); M4.compose(P3, Q, S3); linkMesh.setMatrixAt(i, M4); linkMesh.count++;
+  }
   function shadow(x, z, r, h = 0) { const k = 1 + (h - FLOOR) / 260; put(shadows, x + 26, FLOOR + 1, z + 34, r * 1.5 * k); }
   // zone discs (light pools, anoxic mud, vents) live on the floor and at swim depth
   const zoneTex = { anoxic: radialTex('rgba(30,18,10,.85)', 'rgba(30,18,10,0)'), light: radialTex('rgba(255,236,150,.2)', 'rgba(255,236,150,0)'), vent: radialTex('rgba(255,120,60,.55)', 'rgba(255,120,60,0)') };
   const zoneMat = {}; for (const k in zoneTex) zoneMat[k] = new THREE.MeshBasicMaterial({ map: zoneTex[k], transparent: true, depthWrite: false, blending: k === 'anoxic' ? THREE.NormalBlending : THREE.AdditiveBlending });
   const edgeMat = { anoxic: new THREE.MeshBasicMaterial({ color: 0x8a5a36, transparent: true, opacity: 0.3, depthWrite: false }), light: new THREE.MeshBasicMaterial({ color: 0xffeca0, transparent: true, opacity: 0.16, depthWrite: false }), vent: new THREE.MeshBasicMaterial({ color: 0xff9a5a, transparent: true, opacity: 0.45, depthWrite: false }) };
+
+  // ---------- procedural instancing: the sea bed and the plankton (medium/high) ----------
+  // Pebbles and microbial mounds scattered in clusters over the floor (one draw call, placed once) and
+  // drifting diatoms whose sway and spin run in the vertex shader, so neither costs any work per frame.
+  let decor = null, plankton = null;
+  const PT = { value: 0 }; // plankton clock: held still when the player asks for reduced motion
+  if (PBR) {
+    let sd = 1234567; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const vh = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const vn = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      const a = vh(ix, iy), b = vh(ix + 1, iy), c = vh(ix, iy + 1), d = vh(ix + 1, iy + 1); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
+    const rock = new THREE.IcosahedronGeometry(1, 1), rp = rock.attributes.position;
+    for (let i = 0; i < rp.count; i++) { const x = rp.getX(i), y = rp.getY(i), z = rp.getZ(i), k = 0.82 + 0.36 * vh(Math.round(x * 50) + Math.round(z * 31), Math.round(y * 70)); rp.setXYZ(i, x * k, y * k, z * k); }
+    rock.computeVertexNormals();
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, roughnessMap: SURF, bumpMap: SURF, bumpScale: 1.2, envMapIntensity: 0.35 });
+    const nRock = HI ? 1100 : 450;
+    decor = new THREE.InstancedMesh(rock, rockMat, nRock); decor.frustumCulled = false;
+    const E3 = new THREE.Euler();
+    let placed = 0;
+    for (let tries = 0; placed < nRock && tries < nRock * 12; tries++) {
+      const x = rr() * (WORLD.w + 1400) - 700, z = rr() * (WORLD.h + 1200) - 600;
+      if (vn(x * 0.004, z * 0.004) * 0.75 + vn(x * 0.013, z * 0.013) * 0.25 < 0.42 + rr() * 0.2) continue;
+      const mound = rr() < 0.12, r = mound ? 12 + rr() * 22 : 2.5 + rr() * 6;
+      E3.set(rr() * 0.6, rr() * TAU, rr() * 0.6); Q.setFromEuler(E3);
+      P3.set(x, FLOOR_Y + r * (mound ? 0.15 : 0.3), z); S3.set(r * (0.8 + rr() * 0.5), r * (mound ? 0.45 + rr() * 0.35 : 0.5 + rr() * 0.4), r * (0.8 + rr() * 0.5));
+      M4.compose(P3, Q, S3); decor.setMatrixAt(placed, M4);
+      const b = 0.55 + rr() * 0.5; decor.setColorAt(placed, COL.setRGB(b * (0.95 + rr() * 0.1), b, b * (0.88 + rr() * 0.12)));
+      placed++;
+    }
+    decor.count = placed; scene.add(decor);
+    const dia = new THREE.CylinderGeometry(1, 1, 0.32, 10, 1);
+    const diaMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0, emissive: 0x1c2a22, roughnessMap: SURF, envMapIntensity: 0.6 });
+    diaMat.onBeforeCompile = sh => {
+      sh.uniforms.uT = PT;
+      sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nfloat sA=uT*(.25+fract(instanceMatrix[3].x*.013)*.6);mat2 sR=mat2(cos(sA),-sin(sA),sin(sA),cos(sA));objectNormal.xz=sR*objectNormal.xz;objectNormal.xy=sR*objectNormal.xy;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz=sR*transformed.xz;transformed.xy=sR*transformed.xy;')
+        .replace('#include <project_vertex>', 'vec4 mvPosition=instanceMatrix*vec4(transformed,1.);vec3 sd=instanceMatrix[3].xyz*.01;mvPosition.xyz+=vec3(sin(uT*.21+sd.z*3.),sin(uT*.33+sd.x*2.)*.6,cos(uT*.17+sd.x*2.7))*18.;mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;');
+    };
+    const nDia = HI ? 380 : 150;
+    plankton = new THREE.InstancedMesh(dia, diaMat, nDia); plankton.frustumCulled = false;
+    const tint = ['#e8f0c0', '#cfe8d8', '#f0dcb0', '#d8e0f0'];
+    for (let i = 0; i < nDia; i++) {
+      E3.set(rr() * TAU, rr() * TAU, 0); Q.setFromEuler(E3);
+      P3.set(rr() * (WORLD.w + 1000) - 500, FLOOR_Y + 12 + rr() * 70, rr() * (WORLD.h + 1000) - 500);
+      const r = 1.6 + rr() * 2.6; S3.set(r, r, r); M4.compose(P3, Q, S3); plankton.setMatrixAt(i, M4);
+      plankton.setColorAt(i, COL.set(tint[i % 4]));
+    }
+    scene.add(plankton);
+  }
 
   // ---------- builders ----------
   function mkCell(col, rim, core, wob) { return new THREE.Mesh(G.sphere, cellMat(col, rim, core, wob)); }
@@ -191,7 +350,90 @@ const V3 = (() => {
     // each era has its own drifting matter: stars, iron dust, plankton, snow, pollen, ash and embers
     const M = MOTES[ERAS.indexOf(E)] || ['#fff2e0', 5, 0.5];
     motes.material.color.set(M[0]); motes.material.size = M[1]; motes.material.opacity = M[2];
+    // light from the surface for the PBR reflections, the sea-bed tint and the era's colour grade
+    ENV.hi.value.copy(a).lerp(C('#ffffff'), 0.55); ENV.lo.value.copy(b);
+    if (decor) decor.material.color.copy(a).lerp(C('#a89888'), 0.45).multiplyScalar(1.1);
+    if (PBR) buildEnv();
+    if (post) { const K = GRADES[E.hazard] || {}, U = post.grade; U.uGain.value.fromArray(K.gain || [1.03, 1.01, 0.98]); U.uSat.value = K.sat || 1.08; U.uHigh.value.fromArray(K.high || [0.014, 0.006, -0.01]); }
   }
+  const GRADES = { ice: { gain: [0.98, 1, 1.05], sat: 0.96, high: [-0.004, 0.006, 0.016] }, impact: { gain: [1.06, 0.99, 0.94], sat: 1.12, high: [0.02, 0.006, -0.014] }, oxygen: { gain: [1, 1.02, 1.02], high: [0.004, 0.012, 0.01] } };
+  // small environment map (PMREM) of the era's light, for the standard materials. PMREM renders to
+  // half-float targets, so GPUs that cannot do that go without it (the lights still shade the materials).
+  // While the governor has the plain look on, the rebuild waits until PBR comes back.
+  let pmrem = null, envRT = null, envScene = null, envStale = true;
+  function buildEnv() {
+    if (!HALF) return;
+    if (!FX.pbr) { envStale = true; return; }
+    envStale = false;
+    if (!pmrem) {
+      pmrem = new THREE.PMREMGenerator(R); envScene = new THREE.Scene();
+      envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uHi: ENV.hi, uLo: ENV.lo },
+        vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader: 'uniform vec3 uHi,uLo;varying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=mix(uLo,uHi,smoothstep(-.35,.85,d.y));c+=vec3(1.,.95,.85)*pow(max(dot(d,normalize(vec3(-.5,1.,-.35))),0.),40.)*1.5;gl_FragColor=vec4(c,1.);}' })));
+    }
+    const rt = pmrem.fromScene(envScene, 0.02, 0.1, 100);
+    if (envRT) envRT.dispose(); envRT = rt; scene.environment = rt.texture;
+  }
+  // the plain look: sea bed and plankton hidden, every paired material swapped to its plain twin
+  function setPBR(on) {
+    if (!PBR || FX.pbr === on) return;
+    FX.pbr = on;
+    if (decor) decor.visible = on;
+    if (plankton) plankton.visible = on;
+    scene.traverse(o => { const m = o.material; if (m && TWIN.has(m) && PBRSET.has(m) !== on) o.material = TWIN.get(m); });
+    if (!on) scene.environment = null;
+    else if (envStale) buildEnv();
+    else if (envRT) scene.environment = envRT.texture;
+  }
+  // compile the plain twins' programs now (cell shader, its instanced form, Lambert), in a stand-in scene
+  // with the same kinds of light and fog, so the governor's swap later does not stall on shader compiles
+  if (PBR) {
+    try {
+      const ws = new THREE.Scene(); ws.fog = new THREE.Fog(0, 1, 2); ws.add(new THREE.HemisphereLight(), new THREE.DirectionalLight());
+      const wc = mkCellMat(false, '#fff', '#fff', '#000', 0.06, 1, 0), wi = new THREE.InstancedMesh(G.lo, wc, 1); wi.setColorAt(0, new THREE.Color(0));
+      ws.add(new THREE.Mesh(G.lo, wc), wi, new THREE.Mesh(G.lo, new THREE.MeshLambertMaterial()));
+      R.compile(ws, cam);
+    } catch (e) {}
+  }
+
+  // ---------- frame output: mirror, scene, bloom and grading ----------
+  let HIDE = null;
+  function present(t) {
+    TIME.value = t; PT.value = REDUCED_MOTION ? 0 : t;
+    if (mirror && FX.refl) {
+      if (!HIDE) { HIDE = [floor, shadows, motes]; if (decor) HIDE.push(decor); if (plankton) HIDE.push(plankton); }
+      mirror.render(scene, cam, HIDE); floorU.uRM.value.copy(mirror.mat); floorU.uRS.value = HI ? 0.3 : 0.24;
+    } else floorU.uRS.value = 0;
+    if (post && FX.post) { R.setRenderTarget(post.scene); R.render(scene, cam); post.finish(FX.bloom ? (HI ? 0.9 : 0.75) : 0, FX.wide, t); }
+    else { R.setRenderTarget(null); R.render(scene, cam); }
+  }
+  // ---------- governor (GOV in gfx.js): one step at a time, cheapest loss first ----------
+  // reflections, the wide bloom layer (high), bloom, the PBR look, the finishing pass (colour grade), then
+  // render resolution 0.25 at a time down to 0.75, as the plain pipeline did before the upgrade
+  const STEPS = [];
+  if (mirror) STEPS.push('refl');
+  if (post && HI) STEPS.push('wide');
+  if (post) STEPS.push('bloom');
+  if (PBR) STEPS.push('lite');
+  if (post) STEPS.push('post');
+  for (let i = 1; PR0 - 0.25 * i >= 0.75 - 1e-6; i++) STEPS.push('res' + i);
+  const gov = QUALITY.forced ? null : GOV(STEPS, { grace: 2500 });
+  function apply(D) {
+    FX.refl = !!mirror && !D.has('refl');
+    FX.wide = HI && !D.has('wide');
+    FX.bloom = !!post && !D.has('bloom');
+    FX.post = !!post && !D.has('post');
+    setPBR(PBR && !D.has('lite'));
+    let n = 0; D.forEach(k => { if (k.slice(0, 3) === 'res') n++; });
+    const pr = Math.max(Math.min(PR0, 0.75), PR0 - 0.25 * n);
+    if (pr !== V.pr) { V.pr = pr; size(); }
+  }
+  V.govern = dt => { if (gov && gov.feed(dt)) apply(new Set(gov.dropped)); };
+  V.gfx = () => ({ tier: TIER, forced: QUALITY.forced, post: !!(post && FX.post), bloom: !!(post && FX.post && FX.bloom), wide: !!(post && FX.post && FX.bloom && FX.wide),
+    refl: !!(mirror && FX.refl), pbr: FX.pbr, half: HALF, pr: V.pr, steps: STEPS.slice(), drops: gov ? gov.dropped.slice() : [], locked: gov ? gov.locked.slice() : [], base: gov ? gov.base : 0 });
+  // test hook: show the same frame with a given set of steps shed (used to compare tiers on one picture)
+  window.__symGfxSet = names => apply(new Set(names));
+  window.__symGfx = V.gfx;
   const MOTES = [['#cfc6ff', 4, 0.7], ['#ffcf9e', 5, 0.5], ['#fff0d8', 5, 0.45], ['#b9ffb0', 7, 0.55], ['#ffffff', 10, 0.75],
     ['#bfe4ff', 6, 0.5], ['#efe0a0', 6, 0.55], ['#ffd590', 5, 0.45], ['#ff8a3a', 8, 0.85], ['#ffc8c8', 6, 0.5]];
   // phones see the world closer, so cells and threats are big enough to read
@@ -199,15 +441,15 @@ const V3 = (() => {
 
   V.render = function (g) {
     const t = g.t, p = g.p, E = ERAS[g.era];
-    if (g.era !== lastEra) { lastEra = g.era; eraLook(E); }
+    if (g.era !== lastEra) { lastEra = g.era; eraLook(E); if (gov) gov.grace(2500); }
     const sh = REDUCED_MOTION ? 0 : g.cam.shake, sx = sh ? rand(-sh, sh) : 0, sy = sh ? rand(-sh, sh) : 0;
     // merge moment: the camera swoops low over your cell while the partner spirals in
     let zoom = BASE_ZOOM, tilt = TILT, cx0 = g.cam.x, cy0 = g.cam.y;
     if (g.cine) { const k = g.cine.t / g.cine.max, e = Math.sin(Math.min(1, k * 1.15) * Math.PI); zoom = BASE_ZOOM * (1 - 0.62 * e); tilt = TILT + 0.5 * e; cx0 += (p.x - cx0) * e; cy0 += (p.y - cy0) * e; }
     aimCamera(cx0 + sx, cy0 + sy, zoom, tilt);
     floorU.uT.value = t; motes.rotation.y = 0; motes.position.x = Math.sin(t * 0.07) * 40; motes.position.z = Math.sin(t * (g.era === 4 || g.era === 8 ? 0.16 : 0.05)) * 60;
-    for (const m of cellMats.values()) m.uniforms.uT.value = t;
-    resetPools(); shadows.count = shots.count = orbs.count = sparks.count = 0;
+    TIME.value = t;
+    resetPools(); shadows.count = shots.count = orbs.count = sparks.count = allyMesh.count = linkMesh.count = 0;
 
     // zones
     for (const z of g.zones) {
@@ -259,11 +501,11 @@ const V3 = (() => {
     // allies (your many-celled body)
     if (g.allies.length) {
       for (const a of g.allies) {
-        const m = take('ally', () => mkCell('#6fcfac', '#c4f5e3', '#1e5a48', 0.08)); m.position.set(a.x, 0, a.y); m.scale.set(a.r, a.r * 0.8, a.r);
-        m.material = a.hurt > 0 && Math.floor(a.hurt * 20) % 2 ? solid('#ffffff') : cellMat('#6fcfac', '#c4f5e3', '#1e5a48', 0.08);
+        const i = allyMesh.count; if (i >= allyMesh.instanceMatrix.count) break;
+        put(allyMesh, a.x, 0, a.y, a.r, a.r * 0.8, a.r);
+        allyMesh.setColorAt(i, COL.setRGB(a.hurt > 0 && Math.floor(a.hurt * 20) % 2 ? 1 : 0, 0, 0));
         shadow(a.x, a.y, a.r);
-        const l = take('link', () => new THREE.Mesh(G.cyl, new THREE.MeshBasicMaterial({ color: 0x8fe3c4, transparent: true, opacity: 0.35, depthWrite: false })));
-        const dx = a.x - p.x, dz = a.y - p.y, L = Math.hypot(dx, dz) || 1; l.position.set((a.x + p.x) / 2, -2, (a.y + p.y) / 2); l.scale.set(2, L, 2); l.rotation.set(Math.PI / 2, 0, 0); l.rotation.z = 0; l.lookAt(a.x, -2, a.y); l.rotateX(Math.PI / 2);
+        putLink(a.x, a.y, p.x, p.y, -2);
       }
     }
     // enemies
@@ -310,10 +552,9 @@ const V3 = (() => {
       if (f.ring) { const r = take('ring', () => new THREE.Mesh(G.ring, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); r.material.color.set(f.c); r.material.opacity = a; r.position.set(f.x, 1, f.y); r.scale.setScalar(f.r + (f.R - f.r) * (1 - a)); }
       else if (!f.text) put(sparks, f.x, 4 + (1 - a) * 20, f.y, Math.max(0.5, f.r * a * 1.2), undefined, undefined, f.c);
     }
-    for (const im of [shadows, shots, orbs, sparks]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
-    if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
+    for (const im of [shadows, shots, orbs, sparks, allyMesh, linkMesh]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     hideRest();
-    R.render(scene, cam);
+    present(t);
   };
 
   // ---------- title: one big living cell turning slowly, partners drifting by ----------
@@ -329,11 +570,11 @@ const V3 = (() => {
       scene.add(titleGroup);
     }
     titleGroup.visible = true; if (player) player.visible = false;
-    resetPools(); shadows.count = shots.count = orbs.count = sparks.count = 0;
+    resetPools(); shadows.count = shots.count = orbs.count = sparks.count = allyMesh.count = linkMesh.count = 0;
     if (lastEra !== -2) { lastEra = -2; eraLook({ bg: ['#3d2a1c', '#0d0a08'] }); }
     const cxW = WORLD.w / 2, cyW = WORLD.h / 2;
     aimCamera(cxW, cyW - innerHeight * 0.02);
-    for (const m of cellMats.values()) m.uniforms.uT.value = t;
+    TIME.value = t;
     floorU.uT.value = t;
     const h = titleGroup.hero, s = Math.min(innerWidth * 0.17, innerHeight * 0.09);
     h.position.set(cxW, 30, cyW + innerHeight * 0.06); h.scale.set(s, s * 0.82, s); h.rotation.y = t * 0.25;
@@ -343,7 +584,7 @@ const V3 = (() => {
     for (const d of titleGroup.drift) { const a = d.a + t * d.s; d.m.position.set(cxW + Math.cos(a) * d.r * (innerWidth / 400), d.y, cyW + Math.sin(a) * d.r * 1.4); d.m.scale.setScalar(14); d.m.rotation.y = t * 0.3 + d.a; shadow(d.m.position.x, d.m.position.z, 14, d.y); }
     for (const im of [shadows, shots, orbs, sparks]) im.instanceMatrix.needsUpdate = true;
     hideRest();
-    R.render(scene, cam);
+    present(t);
   };
   V.leaveTitle = () => { if (titleGroup) titleGroup.visible = false; };
   return V;

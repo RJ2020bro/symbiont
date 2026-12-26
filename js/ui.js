@@ -263,16 +263,19 @@ $('speedSel').oninput = () => {
   try { localStorage.setItem('symbiont_speed', gameSpeed); } catch (e) {}
 };
 
-// If the median frame over ~1.5 s is slower than 45 fps, draw at a lower pixel density.
+// 3D view: its governor (GOV in gfx.js) learns the screen's own frame rate, then sheds one effect at a time
+// (reflections, bloom, the PBR look, the finishing pass, resolution) only when frames run slower than that.
+// 2D view: if the median frame over ~1.5 s is slower than 45 fps, draw at a lower pixel density.
 const frameTimes = [];
 let lastFrameAt = 0;
 function adaptQuality(now) {
-  if (lastFrameAt && state === 'play') frameTimes.push(now - lastFrameAt);
+  const ft = lastFrameAt ? now - lastFrameAt : 0;
   lastFrameAt = now;
+  if (V3.on) { if (ft && state === 'play') V3.govern(ft); return; }
+  if (ft && state === 'play') frameTimes.push(ft);
   if (frameTimes.length < 90) return;
   const median = frameTimes.sort((a, b) => a - b)[45];
   frameTimes.length = 0;
-  if (V3.on) { if (median > 22) V3.lower(); return; }
   if (median > 22 && renderScale > 1 && (window.devicePixelRatio || 1) > 1) { renderScale = Math.max(1, renderScale - 0.5); resize(); }
   else if (median > 22 && post.on) post.tooSlow();
 }
