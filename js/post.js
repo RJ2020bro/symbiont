@@ -1,6 +1,6 @@
 // WebGL finishing pass over the 2D canvas: light caustics through the water, gloss from a height field
 // built out of the picture itself (so cells read as wet and rounded), restrained bloom, drifting fog in
-// some eras, ACES filmic tone mapping, vignette and grain. If WebGL is missing or the phone is slow,
+// some eras, ACES filmic tone mapping, a colour grade, vignette and grain. If WebGL is missing or the phone is slow,
 // the plain 2D canvas is shown instead.
 'use strict';
 const post = (() => {
@@ -39,6 +39,9 @@ const post = (() => {
         // drifting fog banks
         float f=n(w*3.+vec2(tm*.05,0.))*.6+n(w*7.-vec2(0.,tm*.04))*.4;c=mix(c,vec3(.62,.7,.76),fog*smoothstep(.35,.85,f)*.45);
         vec3 bb=texture2D(b,v).rgb;vec3 x=pow(c,vec3(2.2))+pow(bb,vec3(2.2))*.55;x=aces(x*1.12);c=pow(x,vec3(1./2.2));
+        // colour grade: lift/gain, contrast, saturation and split toning (cool shadows, warm highlights)
+        c=max(vec3(1.03,1.01,.98)*(c+vec3(.006,.008,.014)*(1.-c)),0.);c=(c-.42)*1.05+.42;float gl=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(gl),c,1.08);
+        c+=vec3(-.006,.004,.012)*(1.-smoothstep(0.,.45,gl))+vec3(.014,.006,-.01)*smoothstep(.45,1.,gl);
         vec2 d=v-.5;c*=1.-.3*smoothstep(.2,.9,dot(d,d)*2.);c+=(h(gl_FragCoord.xy+fract(tm)*97.)-.5)/128.;gl_FragColor=vec4(c,1.);}`);
   } catch (e) { console.warn('post', e); return P; }
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);

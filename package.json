@@ -8,7 +8,7 @@
   "description": "Symbiont: Life Bounces Back, an evolution game where merges are unlocked by answers (Games for Change Student Challenge 2027)",
   "main": "electron/main.cjs",
   "scripts": {
-    "test": "node --test tests/colors.test.js tests/game.test.js tests/i18n.test.js",
+    "test": "node --test tests/colors.test.js tests/game.test.js tests/i18n.test.js tests/graphics.test.js",
     "build": "node scripts/build-web.js",
     "single": "node scripts/build-single.js",
     "icons": "python3 scripts/make_icons.py",
