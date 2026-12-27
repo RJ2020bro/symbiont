@@ -28,7 +28,7 @@ const ES_UI = {
   'Dodge the falling debris': 'Esquiva los escombros', 'Swim through time': 'Nada a través del tiempo', 'Form: {0}': 'Forma: {0}',
   'bn': 'mil M', 'm': 'M', 'now': 'hoy',
   // end screen and menus
-  'You made it to today': 'Llegaste al presente', 'Your line ended in {0}': 'Tu linaje terminó en {0}',
+  'You made it to today': 'Llegaste al presente', 'Run time {0}': 'Tiempo de partida {0}', 'slowed, so not a record': 'con velocidad reducida, no cuenta como récord', 'new best': 'nuevo récord', 'best {0}': 'récord {0}', 'Your line ended in {0}': 'Tu linaje terminó en {0}',
   'From star dust to an archaeon to you, across 13.8 billion years. Every merge was something you understood.': 'Del polvo de estrellas a una arquea y a ti, en 13 800 millones de años. Cada fusión fue algo que entendiste.',
   'Life has bounced back from worse. Try again, and the questions you missed will come back.': 'La vida se ha recuperado de cosas peores. Inténtalo de nuevo: las preguntas que fallaste volverán.',
   '{0} of {1} questions right ({2}%)': '{0} de {1} preguntas bien ({2}%)', '{0} of {1} merges': '{0} de {1} fusiones',
@@ -226,7 +226,7 @@ function applyLang() {
   for (const u of UPGRADES) { const e = ES_DATA.upgrades[u.id]; if (e) { u.name = e[0]; u.eff = e[1]; u.fact = e[2]; } }
   for (const [sel, html] of Object.entries(ES_DOM)) { const el = document.querySelector(sel); if (el) el.innerHTML = html; }
   const lab = (id, txt) => { const el = document.getElementById(id); if (el && el.parentElement.tagName === 'LABEL') el.parentElement.firstChild.textContent = txt + ' '; };
-  lab('sVol', 'Volumen'); lab('sRm', 'Reducir movimiento'); lab('speedSel', 'Velocidad');
+  lab('sVol', 'Volumen'); lab('sRm', 'Reducir movimiento'); lab('sTimer', 'Cronómetro de speedrun'); lab('speedSel', 'Velocidad');
   const st = document.querySelector('#sSteer'); if (st) { st.parentElement.firstChild.textContent = 'Dirección (táctil)'; ['Seguir el dedo', 'Joystick'].forEach((n, k) => { if (st.children[k]) st.children[k].textContent = n; }); }
   const tz = document.querySelector('#sTz'); if (tz) { tz.parentElement.firstChild.textContent = 'Tamaño del texto'; ['Normal', 'Grande', 'Más grande'].forEach((n, i) => { if (tz.children[i]) tz.children[i].textContent = n; }); }
   document.title = 'Symbiont: la vida se recupera';
