@@ -217,7 +217,7 @@ let setFrom = null;
 function openSettings(from) {
   setFrom = from; $(from).classList.add('hidden'); $('setUI').classList.remove('hidden');
   document.querySelectorAll('#sSteer button').forEach(b => b.classList.toggle('on', b.dataset.v === PREFS.steer));
-  $('sVol').value = PREFS.vol; $('sRm').checked = PREFS.rm;
+  $('sVol').value = PREFS.vol; $('sRm').checked = PREFS.rm; $('sTimer').checked = !!PREFS.timer;
   document.querySelectorAll('#sTz button').forEach(b => b.classList.toggle('on', +b.dataset.v === PREFS.tz));
   $('setDone').focus();
 }
@@ -229,6 +229,7 @@ $('sLang').onchange = () => { PREFS.lang = $('sLang').value; savePrefs(); locati
 $('sVol').oninput = () => { PREFS.vol = +$('sVol').value; savePrefs(); if (game && state !== 'end') setAmbience(game.era); };
 $('sVol').onchange = () => sfx.pick();
 $('sRm').onchange = () => { PREFS.rm = $('sRm').checked; REDUCED_MOTION = PREFS.rm; savePrefs(); };
+$('sTimer').onchange = () => { PREFS.timer = $('sTimer').checked; savePrefs(); };
 document.querySelectorAll('#sSteer button').forEach(b => b.onclick = () => { PREFS.steer = b.dataset.v; savePrefs(); document.querySelectorAll('#sSteer button').forEach(x => x.classList.toggle('on', x === b)); });
 document.querySelectorAll('#sTz button').forEach(b => b.onclick = () => { PREFS.tz = +b.dataset.v; savePrefs(); document.querySelectorAll('#sTz button').forEach(x => x.classList.toggle('on', x === b)); });
 savePrefs();
@@ -297,7 +298,11 @@ function frame(now) {
     if (game.hurtFlash > 0) game.hurtFlash -= dt;
     const steps = Math.ceil(dt / 0.034);
     for (let i = 0; i < steps && state === 'play'; i++) game.update(dt / steps);
+    game.runT += dt; if (gameSpeed < 1) game.slowed = true;
   }
+  const rt = $('runTimer'), showT = PREFS.timer && game && state !== 'title' && state !== 'end';
+  rt.classList.toggle('hidden', !showT);
+  if (showT) { const s = fmtRun(game.runT); if (rt.textContent !== s) rt.textContent = s; rt.classList.toggle('slowed', !!game.slowed); }
   if (game && state !== 'title') { if (V3.on) V3.leaveTitle(); game.draw(); }
   else if (V3.on) { cx.clearRect(0, 0, VW, VH); V3.title(now / 1000); }
   else drawTitleBG(now / 1000);

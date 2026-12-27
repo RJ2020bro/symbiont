@@ -7,9 +7,14 @@ try { best = JSON.parse(localStorage.getItem('symbiont_best2') || 'null'); } cat
 function showBest() { $('best').textContent = best ? T('{0}, {1}% of questions right', best.form, best.acc) : T('none yet'); }
 showBest();
 
+// speedrun timer: play time only (story, questions and pause stop the clock); a run with game speed under 100% never sets a best
+function fmtRun(t) { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
+let bestRun = 0;
+try { bestRun = +(localStorage.getItem('symbiont_bestRun') || 0); } catch (e) {}
+
 class Game {
   constructor() {
-    this.t = 0; this.era = 0; this.eraT = 0;
+    this.t = 0; this.era = 0; this.eraT = 0; this.runT = 0; this.slowed = false;
     this.p = {
       x: WORLD.w / 2, y: WORLD.h / 2, vx: 0, vy: 0, r: 16,
       hp: 8, maxHp: 8, armor: 1, atp: 0, maxAtp: 100, atpRegen: 10,
@@ -532,12 +537,18 @@ class Game {
       try { localStorage.setItem('symbiont_best2', JSON.stringify(best)); } catch (e) {}
       showBest();
     }
+    let runLine = '';
+    if (PREFS.timer) {
+      const nb = won && !this.slowed && (!bestRun || this.runT < bestRun);
+      if (nb) { bestRun = this.runT; try { localStorage.setItem('symbiont_bestRun', String(bestRun)); } catch (e) {} }
+      runLine = `<br>${T('Run time {0}', fmtRun(this.runT))}${this.slowed ? ' · ' + T('slowed, so not a record') : nb ? ' · <b>' + T('new best') + '</b>' : bestRun ? ' · ' + T('best {0}', fmtRun(bestRun)) : ''}`;
+    }
     $('endTitle').textContent = won ? T('You made it to today') : T('Your line ended in {0}', LANG === 'es' ? ERAS[this.era].name.toLowerCase() : ERAS[this.era].name.replace(/^The /, 'the '));
     $('endForms').innerHTML = formsHTML(this.merged);
     $('endText').innerHTML = (won
       ? T('From star dust to an archaeon to you, across 13.8 billion years. Every merge was something you understood.')
       : T('Life has bounced back from worse. Try again, and the questions you missed will come back.')) +
-      `<br><b>${T('{0} of {1} questions right ({2}%)', this.correct, this.answered, acc)}</b> · ${T('{0} of {1} merges', this.merged.size, Object.keys(GATES).length)} · ${T('{0} threats cleared', this.kills)} · ${this.bounces === 1 ? T('1 bounce back') : T('{0} bounce backs', this.bounces)}`;
+      `<br><b>${T('{0} of {1} questions right ({2}%)', this.correct, this.answered, acc)}</b> · ${T('{0} of {1} merges', this.merged.size, Object.keys(GATES).length)} · ${T('{0} threats cleared', this.kills)} · ${this.bounces === 1 ? T('1 bounce back') : T('{0} bounce backs', this.bounces)}` + runLine;
     const rows = Object.entries(this.results).map(([t, r]) => {
       const ok = r.right > r.wrong;
       return `<li>${ok ? '✓' : '✗'} <b>${TOPIC_NAMES[t] || t}</b>: ${r.right} ${T('right')}${r.wrong ? `, ${r.wrong} ${T('missed')}` : ''}</li>`;
