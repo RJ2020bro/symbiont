@@ -166,13 +166,22 @@ Object.assign(Game.prototype, {
     }
     const blink = p.inv > 0 && Math.floor(p.inv * 15) % 2;
     const fl = this.taken.flag || 0;
-    cx.strokeStyle = p.mito ? '#8fe3c4' : '#d8a8ff'; cx.lineWidth = 2;
-    for (let i = 0; i < 1 + fl; i++) {
-      const a = p.face + Math.PI + (i - fl / 2) * 0.35;
+    cx.globalAlpha = blink ? 0.4 : 1;
+    // short flagella from the upgrade, spread round the back
+    cx.strokeStyle = p.mito ? '#8fe3c4' : '#d8a8ff'; cx.lineWidth = 1.6;
+    for (let i = 0; i < fl; i++) {
+      const a = p.face + Math.PI + (i - (fl - 1) / 2) * 0.75;
       cx.beginPath(); cx.moveTo(p.x + Math.cos(a) * p.r, p.y + Math.sin(a) * p.r);
-      for (let s = 1; s <= 8; s++) { const L = p.r + s * 5, w = Math.sin(t * 18 - s) * 5; cx.lineTo(p.x + Math.cos(a) * L - Math.sin(a) * w, p.y + Math.sin(a) * L + Math.cos(a) * w); }
+      for (let s = 1; s <= 6; s++) { const L = p.r + s * 3.6, w = Math.sin(t * 16 - s * 1.1 + i * 2) * 0.6 * s; cx.lineTo(p.x + Math.cos(a) * L - Math.sin(a) * w, p.y + Math.sin(a) * L + Math.cos(a) * w); }
       cx.stroke();
     }
+    // a fringe of beating cilia all round the membrane
+    cx.strokeStyle = p.chloro ? '#c9f0b4' : p.mito ? '#bff3e0' : '#e6d2ff'; cx.lineWidth = 1.2; cx.beginPath();
+    for (let i = 0; i < 26; i++) {
+      const a = p.face + i * TAU / 26, b = a + Math.sin(t * 9 - i * 0.9) * 0.3;
+      cx.moveTo(p.x + Math.cos(a) * (p.r - 1), p.y + Math.sin(a) * (p.r - 1)); cx.lineTo(p.x + Math.cos(b) * (p.r + 5.5), p.y + Math.sin(b) * (p.r + 5.5));
+    }
+    cx.stroke();
     if (this.taken.biofilm) { cx.fillStyle = 'rgba(143,227,196,.1)'; blob(p.x, p.y, p.r + 8 + this.taken.biofilm * 3, t, 0.1); cx.fill(); }
     cx.globalAlpha = blink ? 0.4 : 1;
     // body colour shifts as you evolve: archaeon purple, eukaryote teal, alga green

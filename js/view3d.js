@@ -281,7 +281,14 @@ const V3 = (() => {
     g.mitos = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(G.cap, solid('#ff9a4d', 0.25)); m.scale.set(0.34, 0.2, 0.2); g.add(m); g.mitos.push(m); }
     g.chls = []; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(G.lo, solid('#2f9e3f', 0.15)); m.scale.set(0.26, 0.16, 0.2); g.add(m); g.chls.push(m); }
     g.cats = []; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(G.lo, solid('#ffd98a', 0.6)); m.scale.setScalar(0.07); g.add(m); g.cats.push(m); }
-    g.flag = []; for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(G.lo, solid('#d8a8ff', 0.3)); m.scale.setScalar(0.09 - i * 0.005); scene.add(m); g.flag.push(m); }
+    // a fringe of short beating cilia all round the membrane, so the cell reads as a protist, not a head with a tail
+    g.cilia = []; for (let i = 0; i < 26; i++) {
+      const a = i * Math.PI * 2 / 26, piv = new THREE.Object3D(), c = new THREE.Mesh(G.cyl, solid('#e6d2ff', 0.35));
+      c.scale.set(0.035, 0.34, 0.035); c.rotation.z = -Math.PI / 2; c.position.x = 0.17; piv.add(c);
+      piv.position.set(Math.cos(a) * 0.96, 0, Math.sin(a) * 0.96); piv.userData.a = a; g.add(piv); g.cilia.push(piv);
+    }
+    // flagellum upgrades add short, thin whips spread round the back (peritrichous), never one long tail
+    g.flag = []; for (let i = 0; i < 3; i++) { const w = []; for (let s = 0; s < 6; s++) { const m = new THREE.Mesh(G.lo, solid('#d8a8ff', 0.3)); m.scale.setScalar(0.07 - s * 0.008); g.add(m); w.push(m); } g.flag.push(w); }
     g.film = new THREE.Mesh(G.sphere, cellMat('#8fe3c4', '#c4f5e3', '#0d2a24', 0.04, 0.22)); g.add(g.film);
     g.spore = new THREE.Mesh(G.sphere, cellMat('#c9b38a', '#fff3c4', '#5a4a30', 0.0)); g.spore.scale.set(0.8, 0.6, 0.55); g.add(g.spore);
     scene.add(g); return g;
@@ -536,14 +543,15 @@ const V3 = (() => {
     const cols = p.chloro ? ['#7fcf6a', '#e6ffd9', '#24521f'] : p.mito ? ['#5fd0b0', '#dcfff4', '#17483c'] : ['#a982d8', '#f1e0ff', '#3a2460'];
     pl.body.material = cellMat(cols[0], cols[1], cols[2], 0.05, 1, 1);
     const blink = p.inv > 0 && Math.floor(p.inv * 15) % 2; pl.visible = !blink || sp;
-    pl.scale.set(p.r, p.r * 0.82, p.r);
+    pl.scale.set(p.r * 1.06, p.r * 0.82, p.r * 0.95);
     pl.film.scale.setScalar(1 + (8 + (g.taken.biofilm || 0) * 3) / p.r);
     pl.spore.rotation.y = t;
     pl.mitos.forEach((m, i) => { m.visible = !sp && !!p.mito && i < 2 + (g.taken.metab || 0); const a = t * 0.8 + i * 2.1; m.position.set(Math.cos(a) * 0.62, 0.1, Math.sin(a) * 0.62); m.rotation.y = -a; });
     pl.chls.forEach((m, i) => { m.visible = !sp && !!p.chloro; const a = -t * 0.6 + i * 2.1 + 1; m.position.set(Math.cos(a) * 0.55, 0.25, Math.sin(a) * 0.55); m.rotation.y = -a; });
     pl.cats.forEach((m, i) => { m.visible = !sp && !!p.catalase; const a = -t + i * 1.25; m.position.set(Math.cos(a) * 0.7, 0.3, Math.sin(a) * 0.7); });
-    const fl = 1 + (g.taken.flag || 0), fa = p.face + Math.PI;
-    pl.flag.forEach((m, j) => { m.visible = !sp && pl.visible; const L = p.r + j * 5, w = Math.sin(t * 18 - j) * 5; m.position.set(p.x + Math.cos(fa) * L - Math.sin(fa) * w, pl.position.y, p.y + Math.sin(fa) * L + Math.cos(fa) * w); m.scale.setScalar(Math.max(1.2, 3.2 - j * 0.18) * (fl > 1 ? 1.25 : 1)); m.material = solid(p.mito ? '#8fe3c4' : '#d8a8ff', 0.3); });
+    const cm = solid(p.chloro ? '#c9f0b4' : p.mito ? '#bff3e0' : '#e6d2ff', 0.35), fm = solid(p.mito ? '#8fe3c4' : '#d8a8ff', 0.3), fl = g.taken.flag || 0;
+    pl.cilia.forEach((c, i) => { c.visible = !sp; c.rotation.y = -c.userData.a + Math.sin(t * 9 - i * 0.9) * 0.45; c.children[0].material = cm; });
+    pl.flag.forEach((w, i) => { const a = Math.PI + (i - (fl - 1) / 2) * 0.75; w.forEach((m, s) => { m.visible = !sp && i < fl; const d = 1 + s * 0.22, o = Math.sin(t * 16 - s * 1.1 + i * 2) * 0.035 * s; m.position.set(Math.cos(a) * d - Math.sin(a) * o, 0, Math.sin(a) * d + Math.cos(a) * o); m.material = fm; }); });
     shadow(p.x, p.y, p.r, 2);
 
     // effects: rings and sparks; floating text stays on the 2D layer
@@ -562,7 +570,7 @@ const V3 = (() => {
   V.title = function (t) {
     if (!titleGroup) {
       titleGroup = new THREE.Group();
-      const hero = mkPlayer(); hero.flag.forEach(m => m.visible = false); hero.spore.visible = false; hero.film.visible = false; hero.cats.forEach(m => m.visible = false); hero.chls.forEach(m => m.visible = false);
+      const hero = mkPlayer(); hero.flag.forEach(w => w.forEach(m => m.visible = false)); hero.spore.visible = false; hero.film.visible = false; hero.cats.forEach(m => m.visible = false); hero.chls.forEach(m => m.visible = false);
       scene.remove(hero); titleGroup.add(hero); titleGroup.hero = hero;
       titleGroup.drift = [];
       const gates = ['mito', 'chloro', 'hgt', 'gut', 'land', 'mito', 'hgt', 'chloro'];
