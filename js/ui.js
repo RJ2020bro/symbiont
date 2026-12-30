@@ -183,8 +183,57 @@ function setPause(on) {
     $('pauseForms').innerHTML = formsHTML(game.merged);
     $('pauseStats').textContent = `${ERAS[game.era].name}. ${T('Questions right: {0} of {1}.', game.correct, game.answered)}`;
     $('pauseUI').classList.remove('hidden'); $('resumeBtn').focus();
+    $('photoBtn').classList.toggle('hidden', !V3.on);
   } else if (!on && state === 'pause') { $('pauseUI').classList.add('hidden'); resumePlay(); }
 }
+// Photo mode: from the pause menu, orbit and zoom the camera around your cell and save a picture.
+const photoCam = { yaw: 0, tilt: 0.4, zoom: 0.55 };
+function setPhoto(on) {
+  if (on && state === 'pause' && V3.on) {
+    state = 'photo'; Object.assign(photoCam, { yaw: 0, tilt: 0.55, zoom: 0.36 }); V3.photo = photoCam;
+    $('pauseUI').classList.add('hidden'); $('photoUI').classList.remove('hidden'); document.body.classList.add('photo'); $('phSave').focus();
+  } else if (!on && state === 'photo') {
+    V3.photo = null; document.body.classList.remove('photo'); $('photoUI').classList.add('hidden');
+    state = 'pause'; $('pauseUI').classList.remove('hidden'); $('photoBtn').focus();
+  }
+}
+{
+  const pts = new Map(); let pinch = 0;
+  const clampCam = () => { photoCam.tilt = Math.max(0.05, Math.min(1.25, photoCam.tilt)); photoCam.zoom = Math.max(0.22, Math.min(1.6, photoCam.zoom)); };
+  addEventListener('pointerdown', e => { if (state !== 'photo' || e.target.closest('#photoUI .phBar')) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+  addEventListener('pointermove', e => {
+    if (state !== 'photo' || !pts.has(e.pointerId)) return;
+    const o = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) { photoCam.yaw -= (e.clientX - o.x) * 0.008; photoCam.tilt += (e.clientY - o.y) * 0.005; }
+    else { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) photoCam.zoom *= pinch / d; pinch = d; }
+    clampCam();
+  });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  addEventListener('wheel', e => { if (state !== 'photo') return; photoCam.zoom *= Math.exp(e.deltaY * 0.0012); clampCam(); }, { passive: true });
+  addEventListener('keydown', e => {
+    if (state !== 'photo') return;
+    const k = e.key;
+    if (k === 'Escape') setPhoto(false);
+    else if (k === 'ArrowUp') photoCam.tilt -= 0.06; else if (k === 'ArrowDown') photoCam.tilt += 0.06;
+    else if (k === 'ArrowLeft') photoCam.yaw += 0.08; else if (k === 'ArrowRight') photoCam.yaw -= 0.08;
+    else if (k === '+' || k === '=') photoCam.zoom *= 0.9; else if (k === '-') photoCam.zoom *= 1.1;
+    clampCam();
+  });
+}
+$('photoBtn').onclick = () => setPhoto(true);
+$('phDone').onclick = () => setPhoto(false);
+$('phSave').onclick = () => {
+  V3.snap = blob => {
+    if (!blob) return;
+    const name = `symbiont-${(ERAS[game.era].name || 'photo').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+    const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Symbiont' }).catch(() => {}); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    $('photoUI').querySelector('.phHint').textContent = T('Photo saved');
+  };
+};
 // First-run coaching (plan step 33): three tips in era 1, about 40 seconds, once per device.
 function coach(g) {
   let done = false; try { done = !!localStorage.getItem('symbiont_tut'); } catch (e) {}
