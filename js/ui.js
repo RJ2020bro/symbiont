@@ -223,9 +223,14 @@ function setPhoto(on) {
 }
 $('photoBtn').onclick = () => setPhoto(true);
 $('phDone').onclick = () => setPhoto(false);
+// Inside the Claude app the page can't download directly; use the host's save sheet when it is offered.
+let photoDL = null;
+if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { photoDL = d; }).catch(() => {});
 $('phSave').onclick = () => {
   V3.snap = blob => {
     if (!blob) return;
+    if (photoDL) { photoDL.save({ filename: `symbiont-${(ERAS[game.era].name || 'photo').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`, data: blob })
+      .then(() => { $('photoUI').querySelector('.phHint').textContent = T('Photo saved'); }).catch(() => {}); return; }
     const name = `symbiont-${(ERAS[game.era].name || 'photo').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
     const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Symbiont' }).catch(() => {}); return; }
