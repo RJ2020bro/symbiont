@@ -344,10 +344,12 @@ const V3 = (() => {
 
   const toV = new THREE.Vector3();
   V.toScreen = (x, y, h = 0) => { toV.set(x, h, y).project(cam); return { x: (toV.x * 0.5 + 0.5) * innerWidth, y: (-toV.y * 0.5 + 0.5) * innerHeight }; };
-  function aimCamera(x, y, zoom = 1, tilt = TILT) {
+  function aimCamera(x, y, zoom = 1, tilt = TILT, yaw = 0) {
     const D = (innerHeight / 2) / Math.tan(cam.fov * Math.PI / 360) * zoom;
-    cam.position.set(x, D * Math.cos(tilt), y + D * Math.sin(tilt)); cam.lookAt(x, 0, y);
+    cam.position.set(x + D * Math.sin(tilt) * Math.sin(yaw), D * Math.cos(tilt), y + D * Math.sin(tilt) * Math.cos(yaw)); cam.lookAt(x, 0, y);
   }
+  // photo mode: the game stays paused while the player orbits and zooms the camera around their cell
+  V.photo = null; V.snap = null;
   let lastEra = -1;
   function eraLook(E) {
     floorU.uA.value.set(E.bg[0]); floorU.uB.value.set(E.bg[1]);
@@ -453,7 +455,9 @@ const V3 = (() => {
     // merge moment: the camera swoops low over your cell while the partner spirals in
     let zoom = BASE_ZOOM, tilt = TILT, cx0 = g.cam.x, cy0 = g.cam.y;
     if (g.cine) { const k = g.cine.t / g.cine.max, e = Math.sin(Math.min(1, k * 1.15) * Math.PI); zoom = BASE_ZOOM * (1 - 0.62 * e); tilt = TILT + 0.5 * e; cx0 += (p.x - cx0) * e; cy0 += (p.y - cy0) * e; }
-    aimCamera(cx0 + sx, cy0 + sy, zoom, tilt);
+    const ph = V.photo;
+    if (ph) aimCamera(p.x, p.y, BASE_ZOOM * ph.zoom, ph.tilt, ph.yaw);
+    else aimCamera(cx0 + sx, cy0 + sy, zoom, tilt);
     floorU.uT.value = t; motes.rotation.y = 0; motes.position.x = Math.sin(t * 0.07) * 40; motes.position.z = Math.sin(t * (g.era === 4 || g.era === 8 ? 0.16 : 0.05)) * 60;
     TIME.value = t;
     resetPools(); shadows.count = shots.count = orbs.count = sparks.count = allyMesh.count = linkMesh.count = 0;
@@ -563,6 +567,7 @@ const V3 = (() => {
     for (const im of [shadows, shots, orbs, sparks, allyMesh, linkMesh]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     hideRest();
     present(t);
+    if (V.snap) { const cb = V.snap; V.snap = null; R.domElement.toBlob(cb, 'image/png'); }
   };
 
   // ---------- title: one big living cell turning slowly, partners drifting by ----------

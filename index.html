@@ -91,6 +91,11 @@
   @media (prefers-reduced-motion:reduce){.ld-cell i{animation:none}}
   .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--lime)}
   .forms{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+  body.photo #c, body.photo #runTimer, body.photo #toast, body.photo #touch{opacity:0 !important;pointer-events:none}
+  #photoUI{position:fixed;inset:auto 0 0 0;z-index:30;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 14px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.55));pointer-events:none}
+  #photoUI.hidden{display:none}
+  #photoUI .phBar{display:flex;gap:10px;pointer-events:auto}
+  #photoUI .phHint{margin:0;font-size:14px;color:#fff;opacity:.85;text-shadow:0 1px 3px #000}
   .forms span{font-size:13px;padding:4px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);color:var(--dim)}
   .forms span.on{background:var(--lime);color:var(--bg);box-shadow:none;font-weight:650}
   /* title: the living cell stays visible; text at the top, controls in the thumb zone */
@@ -219,11 +224,17 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     <div class="forms" id="pauseForms"></div>
     <p class="small" id="pauseStats"></p>
     <button id="resumeBtn">Resume</button>
+    <button class="alt hidden" id="photoBtn">Photo mode</button>
     <button class="alt" id="muteBtn">Sound: on</button>
     <label class="speed">Game speed <input type="range" id="speedSel" min="50" max="100" step="10" value="100" aria-label="Game speed"> <span id="speedV">100%</span></label>
     <button class="alt" id="pSetBtn">Settings</button>
     <button class="alt" id="quitBtn">Quit to title</button>
   </div>
+</div>
+
+<div class="hidden" id="photoUI" role="dialog" aria-label="Photo mode">
+  <p class="phHint">Drag to turn. Scroll or pinch to zoom. Arrow keys tilt.</p>
+  <div class="phBar"><button id="phSave">Save photo</button><button class="alt" id="phDone">Done</button></div>
 </div>
 
 <div class="ui hidden" id="setUI">
