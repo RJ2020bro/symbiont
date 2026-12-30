@@ -220,7 +220,7 @@ const V3 = (() => {
   // zone discs (light pools, anoxic mud, vents) live on the floor and at swim depth
   const zoneTex = { anoxic: radialTex('rgba(30,18,10,.85)', 'rgba(30,18,10,0)'), light: radialTex('rgba(255,236,150,.2)', 'rgba(255,236,150,0)'), vent: radialTex('rgba(255,120,60,.55)', 'rgba(255,120,60,0)') };
   const zoneMat = {}; for (const k in zoneTex) zoneMat[k] = new THREE.MeshBasicMaterial({ map: zoneTex[k], transparent: true, depthWrite: false, blending: k === 'anoxic' ? THREE.NormalBlending : THREE.AdditiveBlending });
-  const edgeMat = { anoxic: new THREE.MeshBasicMaterial({ color: 0x8a5a36, transparent: true, opacity: 0.3, depthWrite: false }), light: new THREE.MeshBasicMaterial({ color: 0xffeca0, transparent: true, opacity: 0.16, depthWrite: false }), vent: new THREE.MeshBasicMaterial({ color: 0xff9a5a, transparent: true, opacity: 0.45, depthWrite: false }) };
+  const edgeMat = { anoxic: new THREE.MeshBasicMaterial({ color: 0x8a5a36, transparent: true, opacity: 0.18, depthWrite: false }), light: new THREE.MeshBasicMaterial({ color: 0xffeca0, transparent: true, opacity: 0.08, depthWrite: false }), vent: new THREE.MeshBasicMaterial({ color: 0xff9a5a, transparent: true, opacity: 0.45, depthWrite: false }) };
 
   // ---------- procedural instancing: the sea bed and the plankton (medium/high) ----------
   // Pebbles and microbial mounds scattered in clusters over the floor (one draw call, placed once) and

@@ -150,7 +150,7 @@ Object.assign(Game.prototype, {
     }
     if (this.newCodex > 0 && !this.cine) {
       this.newCodex -= 1 / 60;
-      const a = Math.min(1, this.newCodex / 0.4, (2.2 - this.newCodex) / 0.25), w = 190, x = VW - w - 14, y = 76 + SAFE.t;
+      const a = Math.min(1, this.newCodex / 0.4, (2.2 - this.newCodex) / 0.25), w = 190, x = 14, y = VH - 170 - (SAFE.b || 0);
       cx.save(); cx.globalAlpha = a; cx.fillStyle = 'rgba(13,7,9,.8)'; rrect(x, y, w, 30, 15); cx.fill();
       cx.fillStyle = '#f2c46d'; cx.font = `700 13px ${F}`; cx.textAlign = 'center'; cx.fillText('✦ ' + T('New in your Codex'), x + w / 2, y + 20); cx.restore();
     }
